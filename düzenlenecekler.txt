@@ -1,0 +1,14 @@
+Yardımcı personel silmeye dokunamaz yalnızca ekler. Görev Atama kısmı çalışmıyor. Şirket bütçesi gelir ve giderler ayrı bir ekranda gözüksün. Bordro kısmı çalışsın. Avans talepleri muhasebe birim amirine gitsin, muhasebe birim amirininki sadece patrona gitsin. Yardımcılar, altlarını silme talebini patrona iletebilecek, onaylanırsa otomatik silinecek reddedilirse kalacak.
+
+
+
+
+-Muhasebe herkesin bordrosunu görsün.
+-Finansal Detay Tablosu pdf ye aktarılabilecek.
+-Görev tamamlanması için bir pdf şeklinde veya Word dosyası şeklinde rapor bırakılması gerekiyor. Ve grev onaylama kısmı sıkıntılı.
+-Bordrolar herkeste olmayacak yalnızca muhasebe bölümünden çıkacak.
+-Amir izinleri yardımcıya gidecek ve patrona gidecek.
+-Arama kısmı çalışmıyor.
+-Avans İşlemleri kısmı yüklenmiyor.
+-Personel yönetimi sayfası yüklenmiyor.
+-Teklifler kısmı yok, teklif veriliyor ama gözükmüyor.

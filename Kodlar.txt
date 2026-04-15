@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Enterprise - Tam Entegre Yönetim</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-sidebar: #020617;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #6366f1; /* Indigo */
+            --accent-hover: #4f46e5;
+            --urgent: #ef4444; /* Red */
+            --normal: #10b981; /* Green */
+            --warning: #f59e0b; /* Amber */
+            --border: #334155;
+            --message-bg-me: #3730a3;
+            --message-bg-other: #334155;
+        }
+
+        * { box-sizing: border-box; outline: none; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh; width: 100vw;
+            display: flex; overflow: hidden;
+        }
+
+        /* --- 1. GİRİŞ EKRANI (LOGIN) --- */
+        #loginOverlay {
+            position: fixed; inset: 0;
+            background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
+            z-index: 10000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+
+        .login-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            width: 90%; max-width: 400px;
+            border: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-title {
+            font-size: 2rem; font-weight: 800; margin-bottom: 5px;
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        /* Role Buttons Container */
+        #roleSelectionView {
+            display: flex; flex-direction: column; gap: 15px; margin-top: 30px;
+        }
+
+        .role-btn {
+            background: var(--bg-card); border: 1px solid var(--border);
+            padding: 18px; border-radius: 16px;
+            color: white; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; gap: 15px;
+            font-size: 1rem; text-align: left;
+        }
+        .role-btn:hover { border-color: var(--accent); background: rgba(99, 102, 241, 0.1); transform: translateX(5px); }
+        .role-btn i { font-size: 1.2rem; width: 30px; text-align: center; color: var(--accent); }
+
+        /* Credentials Form */
+        #credentialsView { display: none; flex-direction: column; gap: 15px; margin-top: 30px; animation: slideUp 0.3s ease; }
+        
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .input-group { text-align: left; }
+        .input-group label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; }
+        .input-field {
+            width: 100%; background: #0f172a; border: 1px solid var(--border);
+            color: white; padding: 14px; border-radius: 12px;
+        }
+        .input-field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.2); }
+
+        .action-btn {
+            background: var(--accent); color: white; border: none;
+            padding: 15px; border-radius: 12px; font-weight: 700; cursor: pointer;
+            margin-top: 10px; width: 100%;
+        }
+        .action-btn:hover { background: var(--accent-hover); }
+
+        .back-btn {
+            background: transparent; color: var(--text-muted); border: none;
+            padding: 10px; cursor: pointer; font-size: 0.9rem; margin-bottom: 10px;
+            align-self: flex-start; display: flex; align-items: center; gap: 5px;
+        }
+        .back-btn:hover { color: white; }
+
+        /* --- 2. MAIN LAYOUT --- */
+        .app-container { display: flex; width: 100%; height: 100%; }
+        
+        .sidebar {
+            width: 260px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; padding: 20px;
+        }
+        
+        .main-content {
+            flex: 1; display: flex; flex-direction: column;
+            background: radial-gradient(circle at top right, #1e293b44, transparent);
+            overflow: hidden; position: relative;
+        }
+
+        .top-bar {
+            height: 70px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 30px; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(10px);
+        }
+
+        /* --- 3. DASHBOARD ELEMENTS --- */
+        .content-scroll { padding: 30px; overflow-y: auto; height: calc(100% - 70px); }
+
+        .section-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        
+        /* Duyuru Alanı */
+        .announcement-banner {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            padding: 25px; border-radius: 20px; color: white;
+            margin-bottom: 30px; position: relative; overflow: hidden;
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
+        }
+        .announcement-banner h2 { margin: 0 0 10px 0; font-size: 1.8rem; }
+        .announcement-banner p { margin: 0; opacity: 0.9; font-size: 1.1rem; }
+        .badge-promo { background: #f59e0b; color: black; padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.8rem; margin-bottom: 10px; display: inline-block; }
+
+        /* Görev Kartları */
+        .task-grid { display: grid; gap: 15px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+        
+        .task-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 20px; position: relative;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .task-card.urgent { border-left: 5px solid var(--urgent); background: linear-gradient(90deg, rgba(239,68,68,0.05) 0%, transparent 100%); }
+        .task-card.normal { border-left: 5px solid var(--normal); }
+        
+        .task-header { display: flex; justify-content: space-between; align-items: start; }
+        .priority-badge { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; }
+        .urgent .priority-badge { background: rgba(239,68,68,0.2); color: var(--urgent); }
+        .normal .priority-badge { background: rgba(16,185,129,0.2); color: var(--normal); }
+
+        /* --- 4. MESSAGE SYSTEM --- */
+        .chat-drawer {
+            position: absolute; right: 0; top: 0; bottom: 0; width: 350px;
+            background: var(--bg-card); border-left: 1px solid var(--border);
+            transform: translateX(100%); transition: transform 0.3s ease;
+            z-index: 100; display: flex; flex-direction: column;
+        }
+        .chat-drawer.open { transform: translateX(0); }
+
+        .chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .msg-bubble { max-width: 80%; padding: 10px 15px; border-radius: 12px; font-size: 0.9rem; }
+        .msg-me { background: var(--message-bg-me); align-self: flex-end; border-bottom-right-radius: 2px; }
+        .msg-other { background: var(--message-bg-other); align-self: flex-start; border-bottom-left-radius: 2px; }
+
+        /* --- 5. MODALS & FORMS --- */
+        .modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 5000;
+            display: none; justify-content: center; align-items: center;
+        }
+        .modal-content { background: var(--bg-card); padding: 30px; border-radius: 20px; width: 500px; max-width: 95%; border: 1px solid var(--border); }
+
+        .hidden { display: none !important; }
+
+        /* User Card in Sidebar */
+        .user-profile {
+            display: flex; align-items: center; gap: 12px; padding: 15px;
+            background: rgba(255,255,255,0.03); border-radius: 12px;
+            margin-top: auto; border: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- GİRİŞ SİSTEMİ -->
+    <div id="loginOverlay">
+        <div class="login-card">
+            <h1 class="login-title">NEXUS V3</h1>
+            <p style="color:var(--text-muted); font-size:0.9rem;">Kurumsal Yönetim Sistemi</p>
+
+            <!-- Adım 1: Rol Seçimi -->
+            <div id="roleSelectionView">
+                <div class="role-btn" onclick="selectRole('admin')">
+                    <i class="fas fa-shield-alt"></i> Yönetici Girişi
+                </div>
+                <div class="role-btn" onclick="selectRole('assistant')">
+                    <i class="fas fa-user-tie"></i> Yardımcı / İK
+                </div>
+                <div class="role-btn" onclick="selectRole('lead')">
+                    <i class="fas fa-users-cog"></i> Ekip Lideri
+                </div>
+                <div class="role-btn" onclick="selectRole('staff')">
+                    <i class="fas fa-user"></i> Personel
+                </div>
+            </div>
+
+            <!-- Adım 2: Bilgi Girişi -->
+            <div id="credentialsView">
+                <button class="back-btn" onclick="goBackToRoles()">
+                    <i class="fas fa-arrow-left"></i> Geri Dön
+                </button>
+                
+                <div id="usernameGroup" class="input-group">
+                    <label>Kullanıcı Adı</label>
+                    <input type="text" id="inpUser" class="input-field" placeholder="Kullanıcı adınız">
+                </div>
+
+                <div class="input-group">
+                    <label>Şifre</label>
+                    <input type="password" id="inpPass" class="input-field" placeholder="••••••••">
+                </div>
+
+                <p id="loginError" style="color:var(--urgent); font-size:0.8rem; display:none;">Hatalı bilgiler!</p>
+
+                <button class="action-btn" onclick="attemptLogin()">GİRİŞ YAP</button>
+            </div>
+        </div>
+        <div style="margin-top:20px; font-size:0.7rem; color:var(--text-muted);">
+            Test Şifreleri: admin:1234 | Diğerleri: 123
+        </div>
+    </div>
+
+    <!-- UYGULAMA İÇERİĞİ -->
+    <div id="appInterface" class="app-container hidden">
+        
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div style="font-size:1.5rem; font-weight:800; color:var(--accent); margin-bottom:40px; display:flex; align-items:center; gap:10px;">
+                <i class="fab fa-hubspot"></i> NEXUS
+            </div>
+
+            <nav style="display:flex; flex-direction:column; gap:10px;">
+                <div class="role-btn" style="padding:12px; font-size:0.9rem;" onclick="showPage('dashboard')">
+                    <i class="fas fa-th-large"></i> Ana Panel
+                </div>
+                <div class="role-btn" style="padding:12px; font-size:0.9rem;" onclick="toggleChat()">
+                    <i class="fas fa-comments"></i> Mesajlar
+                </div>
+                <!-- Sadece Admin/Lead için görünür olacak butonlar JS ile eklenecek -->
+                <div id="navAdminTools" class="hidden">
+                    <div class="role-btn" style="padding:12px; font-size:0.9rem;" onclick="openUserModal()">
+                        <i class="fas fa-user-plus"></i> Üye Kaydı
+                    </div>
+                </div>
+            </nav>
+
+            <div class="user-profile">
+                <div id="profileAvatar" style="width:40px; height:40px; background:var(--accent); border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold;">A</div>
+                <div style="flex:1;">
+                    <div id="profileName" style="font-weight:700; font-size:0.9rem;">İsim</div>
+                    <div id="profileRole" style="font-size:0.7rem; color:var(--text-muted);">ROL</div>
+                </div>
+                <i class="fas fa-sign-out-alt" style="cursor:pointer; color:var(--urgent);" onclick="location.reload()"></i>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <h3 id="pageTitle" style="margin:0;">Dashboard</h3>
+                <div style="display:flex; gap:15px; align-items:center;">
+                    <div id="headerUnitBadge" style="background:rgba(255,255,255,0.1); padding:5px 12px; border-radius:20px; font-size:0.8rem;">Birim: Genel</div>
+                    <button class="action-btn" style="width:auto; padding:10px 20px; font-size:0.9rem;" onclick="openTaskModal()">+ Yeni Görev/Duyuru</button>
+                </div>
+            </header>
+
+            <div id="dashboardPage" class="content-scroll">
+                <!-- Duyuru Manşet Alanı -->
+                <div id="promoBanner" class="announcement-banner hidden">
+                    <div class="badge-promo">🎉 TERFİ DUYURUSU</div>
+                    <h2 id="promoTitle">Ahmet Yılmaz Terfi Etti!</h2>
+                    <p id="promoDesc">Gösterdiği üstün başarıdan dolayı Ekip Lideri pozisyonuna yükselmiştir.</p>
+                </div>
+
+                <!-- Görevler ve Duyurular -->
+                <div class="section-title"><i class="fas fa-tasks"></i> Aktif Görevler & Duyurular</div>
+                <div id="taskGrid" class="task-grid">
+                    <!-- JS ile dolacak -->
+                </div>
+            </div>
+
+            <!-- Chat Drawer -->
+            <div id="chatPanel" class="chat-drawer">
+                <div style="padding:20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                    <h3 style="margin:0;">Mesajlaşma</h3>
+                    <i class="fas fa-times" style="cursor:pointer;" onclick="toggleChat()"></i>
+                </div>
+                <div style="padding:10px; border-bottom:1px solid var(--border);">
+                    <select id="chatUserSelect" class="input-field" onchange="loadChat()">
+                        <option value="">Kişi Seçiniz...</option>
+                    </select>
+                </div>
+                <div id="messageContainer" class="chat-messages"></div>
+                <div style="padding:15px; border-top:1px solid var(--border); display:flex; gap:10px;">
+                    <input type="text" id="chatInput" class="input-field" placeholder="Mesaj yaz...">
+                    <button class="action-btn" style="width:50px;" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: GÖREV OLUŞTURMA -->
+    <div id="taskModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-top:0;">Yeni Kayıt Oluştur</h3>
+            <div class="input-group" style="margin-bottom:15px;">
+                <label>Tip</label>
+                <select id="newTaskType" class="input-field">
+                    <option value="task">Görev Atama</option>
+                    <option value="announcement">Duyuru Yayınla</option>
+                </select>
+            </div>
+            <div class="input-group" style="margin-bottom:15px;">
+                <label>Başlık</label>
+                <input type="text" id="newTaskTitle" class="input-field">
+            </div>
+            <div class="input-group" style="margin-bottom:15px;">
+                <label>Hedef (Kime/Hangi Birime)</label>
+                <select id="newTaskTarget" class="input-field"></select>
+            </div>
+            <div class="input-group" style="margin-bottom:15px;">
+                <label>Öncelik</label>
+                <select id="newTaskPriority" class="input-field">
+                    <option value="normal">Normal</option>
+                    <option value="urgent">ACİL 🔴</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button class="action-btn" onclick="submitTask()">Oluştur</button>
+                <button class="action-btn" style="background:var(--border);" onclick="closeModals()">İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ÜYE KAYDI / TERFİ -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-top:0;">Personel Yönetimi</h3>
+            <div class="input-group" style="margin-bottom:15px;">
+                <label>İşlem Tipi</label>
+                <select id="userActionType" class="input-field" onchange="toggleUserForm()">
+                    <option value="new">Yeni Üye Kaydı</option>
+                    <option value="promote">Rütbe Yükselt (Terfi)</option>
+                </select>
+            </div>
+
+            <!-- Yeni Üye Formu -->
+            <div id="formNewUser">
+                <div class="input-group" style="margin-bottom:10px;"><label>Ad Soyad</label><input type="text" id="newUserName" class="input-field"></div>
+                <div class="input-group" style="margin-bottom:10px;"><label>Kullanıcı Adı</label><input type="text" id="newUserNick" class="input-field"></div>
+                <div class="input-group" style="margin-bottom:10px;"><label>Birim</label><select id="newUserUnit" class="input-field"></select></div>
+            </div>
+
+            <!-- Terfi Formu (Sadece Admin) -->
+            <div id="formPromote" class="hidden">
+                <div class="input-group" style="margin-bottom:10px;">
+                    <label>Personel Seç</label>
+                    <select id="promoteUserSelect" class="input-field"></select>
+                </div>
+                <div class="input-group" style="margin-bottom:10px;">
+                    <label>Yeni Rütbe</label>
+                    <select id="promoteNewRole" class="input-field">
+                        <option value="lead">Ekip Lideri</option>
+                        <option value="assistant">Yardımcı</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button class="action-btn" onclick="submitUserAction()">Kaydet</button>
+                <button class="action-btn" style="background:var(--border);" onclick="closeModals()">İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- VERİ YAPILARI ---
+        const units = ["Yazılım", "Pazarlama", "Muhasebe", "İK"];
+        
+        let users = [
+            { id: 1, name: "Ahmet Yönetici", user: "admin", pass: "1234", role: "admin", unit: "Yönetim" },
+            { id: 2, name: "Can Lider", user: "can", pass: "123", role: "lead", unit: "Yazılım" },
+            { id: 3, name: "Ece Personel", user: "ece", pass: "123", role: "staff", unit: "Yazılım" },
+            { id: 4, name: "Mert Pazarlama", user: "mert", pass: "123", role: "lead", unit: "Pazarlama" },
+            { id: 5, name: "Ayşe Satış", user: "ayse", pass: "123", role: "staff", unit: "Pazarlama" }
+        ];
+
+        let tasks = [
+            { id: 101, type: "task", title: "Sunucu Bakımı", targetUnit: "Yazılım", priority: "urgent", status: "open", from: 1 },
+            { id: 102, type: "announcement", title: "Ofis Pikniği", targetUnit: "all", priority: "normal", status: "published", from: 1 }
+        ];
+
+        let messages = [];
+
+        let currentUser = null;
+        let currentRoleSelection = null;
+
+        // --- GİRİŞ SİSTEMİ ---
+        function selectRole(role) {
+            currentRoleSelection = role;
+            document.getElementById('roleSelectionView').style.display = 'none';
+            document.getElementById('credentialsView').style.display = 'flex';
+
+            const userGroup = document.getElementById('usernameGroup');
+            
+            // YÖNETİCİ: Sadece şifre kutusu gelir, kullanıcı adı gizlenir
+            if(role === 'admin') {
+                userGroup.classList.add('hidden');
+                document.getElementById('inpUser').value = 'admin'; // Arka planda doldur
+            } else {
+                userGroup.classList.remove('hidden');
+                document.getElementById('inpUser').value = '';
+            }
+            
+            document.getElementById('inpPass').value = '';
+            document.getElementById('inpPass').focus();
+        }
+
+        function goBackToRoles() {
+            document.getElementById('credentialsView').style.display = 'none';
+            document.getElementById('roleSelectionView').style.display = 'flex';
+            document.getElementById('loginError').style.display = 'none';
+        }
+
+        function attemptLogin() {
+            const u = document.getElementById('inpUser').value;
+            const p = document.getElementById('inpPass').value;
+            
+            const found = users.find(usr => usr.user === u && usr.pass === p && usr.role === currentRoleSelection);
+
+            if(found) {
+                currentUser = found;
+                launchApp();
+            } else {
+                const err = document.getElementById('loginError');
+                err.style.display = 'block';
+                err.textContent = 'Hatalı bilgiler! Lütfen kontrol edin.';
+            }
+        }
+
+        // --- UYGULAMA BAŞLATMA ---
+        function launchApp() {
+            document.getElementById('loginOverlay').classList.add('hidden');
+            document.getElementById('appInterface').classList.remove('hidden');
+
+            // Profil Bilgileri
+            document.getElementById('profileName').textContent = currentUser.name;
+            document.getElementById('profileRole').textContent = roleTranslate(currentUser.role);
+            document.getElementById('headerUnitBadge').textContent = `Birim: ${currentUser.unit}`;
+            document.getElementById('profileAvatar').textContent = currentUser.name.charAt(0);
+
+            // Yetkiye göre butonlar
+            if(currentUser.role === 'admin' || currentUser.role === 'lead') {
+                document.getElementById('navAdminTools').classList.remove('hidden');
+            }
+
+            renderDashboard();
+        }
+
+        // --- DASHBOARD RENDER ---
+        function renderDashboard() {
+            const grid = document.getElementById('taskGrid');
+            grid.innerHTML = '';
+
+            // Görevleri Sırala: Önce ACİL, Sonra Normal
+            let visibleTasks = tasks.filter(t => {
+                // Admin her şeyi görür
+                if(currentUser.role === 'admin') return true;
+                // Duyurular herkese açık
+                if(t.type === 'announcement' && t.targetUnit === 'all') return true;
+                // Birim filtreleme
+                if(t.targetUnit === currentUser.unit) return true;
+                return false;
+            }).sort((a,b) => (a.priority === 'urgent' ? -1 : 1));
+
+            visibleTasks.forEach(t => {
+                const isUrgent = t.priority === 'urgent';
+                const typeIcon = t.type === 'task' ? '<i class="fas fa-clipboard-check"></i>' : '<i class="fas fa-bullhorn"></i>';
+                const creator = users.find(u => u.id === t.from)?.name || 'Sistem';
+
+                const card = `
+                    <div class="task-card ${t.priority}">
+                        <div class="task-header">
+                            <span class="priority-badge">${isUrgent ? 'ACİL' : 'NORMAL'}</span>
+                            <span style="font-size:0.8rem; color:var(--text-muted);">${typeIcon} ${t.type === 'task' ? 'Görev' : 'Duyuru'}</span>
+                        </div>
+                        <div style="font-weight:700; font-size:1.1rem;">${t.title}</div>
+                        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:auto; padding-top:10px; border-top:1px solid var(--border);">
+                            Atayan: ${creator} <br> Birim: ${t.targetUnit === 'all' ? 'Tüm Şirket' : t.targetUnit}
+                        </div>
+                    </div>
+                `;
+                grid.innerHTML += card;
+            });
+        }
+
+        // --- GÖREV EKLEME SİSTEMİ ---
+        function openTaskModal() {
+            // Sadece Admin ve Lider ekleyebilir kontrolü (basit UI kontrolü)
+            if(currentUser.role === 'staff') {
+                alert("Personeller görev oluşturamaz.");
+                return;
+            }
+
+            const targetSelect = document.getElementById('newTaskTarget');
+            targetSelect.innerHTML = '';
+
+            if(currentUser.role === 'admin') {
+                targetSelect.innerHTML += `<option value="all">Tüm Şirket (Duyuru)</option>`;
+                units.forEach(u => targetSelect.innerHTML += `<option value="${u}">${u} Birimi</option>`);
+            } else if (currentUser.role === 'lead') {
+                // Lider sadece kendi birimine atayabilir
+                targetSelect.innerHTML += `<option value="${currentUser.unit}">${currentUser.unit} Birimi (Ekibim)</option>`;
+            }
+
+            document.getElementById('taskModal').style.display = 'flex';
+        }
+
+        function submitTask() {
+            const title = document.getElementById('newTaskTitle').value;
+            const target = document.getElementById('newTaskTarget').value;
+            const type = document.getElementById('newTaskType').value;
+            const prio = document.getElementById('newTaskPriority').value;
+
+            if(!title) return alert("Başlık giriniz");
+
+            tasks.push({
+                id: Date.now(),
+                type: type,
+                title: title,
+                targetUnit: target,
+                priority: prio,
+                status: 'open',
+                from: currentUser.id
+            });
+
+            closeModals();
+            renderDashboard();
+        }
+
+        // --- KULLANICI YÖNETİMİ & TERFİ ---
+        function openUserModal() {
+            if(currentUser.role === 'staff') return;
+
+            const unitSelect = document.getElementById('newUserUnit');
+            unitSelect.innerHTML = '';
+            
+            // Formu sıfırla
+            document.getElementById('userActionType').value = 'new';
+            toggleUserForm();
+
+            // Birim seçimi kısıtlama
+            if(currentUser.role === 'admin') {
+                units.forEach(u => unitSelect.innerHTML += `<option value="${u}">${u}</option>`);
+                // Terfi seçeneğini göster
+                document.querySelector("#userActionType option[value='promote']").classList.remove('hidden');
+            } else {
+                // Lider sadece kendi birimine ekleyebilir
+                unitSelect.innerHTML = `<option value="${currentUser.unit}">${currentUser.unit}</option>`;
+                // Lider terfi yapamaz, seçeneği gizle
+                document.querySelector("#userActionType option[value='promote']").classList.add('hidden');
+            }
+
+            // Admin ise terfi listesini doldur
+            if(currentUser.role === 'admin') {
+                const promoteSelect = document.getElementById('promoteUserSelect');
+                promoteSelect.innerHTML = '';
+                users.filter(u => u.role === 'staff' || u.role === 'assistant').forEach(u => {
+                    promoteSelect.innerHTML += `<option value="${u.id}">${u.name} (${u.unit})</option>`;
+                });
+            }
+
+            document.getElementById('userModal').style.display = 'flex';
+        }
+
+        function toggleUserForm() {
+            const type = document.getElementById('userActionType').value;
+            if(type === 'new') {
+                document.getElementById('formNewUser').classList.remove('hidden');
+                document.getElementById('formPromote').classList.add('hidden');
+            } else {
+                document.getElementById('formNewUser').classList.add('hidden');
+                document.getElementById('formPromote').classList.remove('hidden');
+            }
+        }
+
+        function submitUserAction() {
+            const type = document.getElementById('userActionType').value;
+
+            if(type === 'new') {
+                // Yeni Kayıt
+                const name = document.getElementById('newUserName').value;
+                const nick = document.getElementById('newUserNick').value;
+                const unit = document.getElementById('newUserUnit').value;
+
+                if(!name || !nick) return alert("Bilgileri doldurun");
+
+                users.push({
+                    id: Date.now(),
+                    name: name,
+                    user: nick,
+                    pass: "123", // Varsayılan şifre
+                    role: "staff",
+                    unit: unit
+                });
+                alert("Üye kaydedildi. Şifre: 123");
+
+            } else if (type === 'promote' && currentUser.role === 'admin') {
+                // Terfi
+                const targetId = parseInt(document.getElementById('promoteUserSelect').value);
+                const newRole = document.getElementById('promoteNewRole').value;
+                
+                const targetUser = users.find(u => u.id === targetId);
+                if(targetUser) {
+                    targetUser.role = newRole;
+                    
+                    // OTOMATİK DUYURU YAYINLA
+                    const roleName = roleTranslate(newRole);
+                    publishPromoAnnouncement(targetUser.name, roleName);
+                }
+            }
+            closeModals();
+        }
+
+        function publishPromoAnnouncement(name, role) {
+            // Ana paneldeki büyük banner'ı güncelle
+            const banner = document.getElementById('promoBanner');
+            document.getElementById('promoTitle').textContent = `${name} Terfi Etti!`;
+            document.getElementById('promoDesc').textContent = `Şirketimizdeki başarılarından dolayı ${role} pozisyonuna yükselmiştir.`;
+            banner.classList.remove('hidden');
+
+            // Görev listesine de kalıcı duyuru ekle
+            tasks.unshift({
+                id: Date.now(),
+                type: 'announcement',
+                title: `⭐ TERFİ: ${name} artık ${role}`,
+                targetUnit: 'all',
+                priority: 'normal',
+                status: 'published',
+                from: 1 // Admin ID
+            });
+            renderDashboard();
+        }
+
+        // --- MESAJLAŞMA SİSTEMİ ---
+        function toggleChat() {
+            const drawer = document.getElementById('chatPanel');
+            drawer.classList.toggle('open');
+            if(drawer.classList.contains('open')) {
+                populateChatUsers();
+            }
+        }
+
+        function populateChatUsers() {
+            const select = document.getElementById('chatUserSelect');
+            select.innerHTML = '<option value="">Kişi Seçiniz...</option>';
+
+            users.forEach(u => {
+                if(u.id === currentUser.id) return; // Kendini ekleme
+
+                // KURAL: Personel sadece Liderine yazabilir.
+                if(currentUser.role === 'staff') {
+                    if(u.role === 'lead' && u.unit === currentUser.unit) {
+                        select.innerHTML += `<option value="${u.id}">${u.name} (Lider)</option>`;
+                    }
+                } 
+                // KURAL: Lider kendi birimine ve diğer liderlere yazabilir
+                else if (currentUser.role === 'lead') {
+                    if(u.unit === currentUser.unit || u.role === 'lead') {
+                        select.innerHTML += `<option value="${u.id}">${u.name}</option>`;
+                    }
+                }
+                // Admin herkese
+                else if (currentUser.role === 'admin') {
+                    select.innerHTML += `<option value="${u.id}">${u.name} (${u.unit})</option>`;
+                }
+            });
+        }
+
+        let activeChatUserId = null;
+
+        function loadChat() {
+            activeChatUserId = parseInt(document.getElementById('chatUserSelect').value);
+            renderMessages();
+        }
+
+        function sendMessage() {
+            const txt = document.getElementById('chatInput').value;
+            if(!txt || !activeChatUserId) return;
+
+            messages.push({
+                from: currentUser.id,
+                to: activeChatUserId,
+                text: txt,
+                time: new Date()
+            });
+
+            document.getElementById('chatInput').value = '';
+            renderMessages();
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('messageContainer');
+            container.innerHTML = '';
+            
+            if(!activeChatUserId) return;
+
+            const chatHistory = messages.filter(m => 
+                (m.from === currentUser.id && m.to === activeChatUserId) || 
+                (m.from === activeChatUserId && m.to === currentUser.id)
+            );
+
+            chatHistory.forEach(m => {
+                const isMe = m.from === currentUser.id;
+                container.innerHTML += `
+                    <div class="msg-bubble ${isMe ? 'msg-me' : 'msg-other'}">
+                        ${m.text}
+                    </div>
+                `;
+            });
+            
+            // Otomatik scroll
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- YARDIMCI FONKSİYONLAR ---
+        function closeModals() {
+            document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+        }
+
+        function roleTranslate(role) {
+            switch(role) {
+                case 'admin': return 'Yönetici';
+                case 'lead': return 'Ekip Lideri';
+                case 'assistant': return 'Yardımcı';
+                case 'staff': return 'Personel';
+                default: return 'Üye';
+            }
+        }
+    </script>
+</body>
+</html>

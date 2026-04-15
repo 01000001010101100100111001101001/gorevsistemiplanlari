@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RİYASET | Kurumsal Yönetim Sistemi</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --riyaset-orange: #f97316;
+            --riyaset-orange-hover: #ea580c;
+            --riyaset-dark: #09090b;
+            --riyaset-card: #18181b;
+            --riyaset-border: #27272a;
+            --riyaset-text: #f4f4f5;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--riyaset-dark);
+            color: var(--riyaset-text);
+            overflow-x: hidden;
+        }
+
+        .glass-panel {
+            background: rgba(24, 24, 27, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--riyaset-border);
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--riyaset-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--riyaset-border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--riyaset-orange); }
+
+        .toast-enter { animation: slideIn 0.3s ease-out forwards; }
+        .toast-exit { animation: fadeOut 0.3s ease-in forwards; }
+
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+        
+        .role-badge-patron { background-color: #ef4444; color: white; }
+        .role-badge-yardimci { background-color: #f59e0b; color: white; }
+        .role-badge-amir { background-color: #3b82f6; color: white; }
+        .role-badge-personel { background-color: #10b981; color: white; }
+        .role-badge-musteri { background-color: #8b5cf6; color: white; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden text-sm md:text-base selection:bg-orange-500 selection:text-white">
+
+    <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-black">
+        <div class="glass-panel p-8 rounded-2xl shadow-2xl w-full max-w-md border border-zinc-800 text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-500 to-red-600"></div>
+            <div class="w-20 h-20 bg-orange-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i class="fa-solid fa-crown text-4xl text-orange-500"></i>
+            </div>
+            <h1 class="text-3xl font-bold mb-2">RİYASET</h1>
+            <p class="text-zinc-400 mb-8">Kurumsal Yönetim Sistemi</p>
+            
+            <div class="text-left mb-4 space-y-4">
+                <div>
+                    <label class="block text-zinc-400 mb-1 text-sm"><i class="fa-solid fa-user text-orange-500 w-4"></i> Kullanıcı Adı</label>
+                    <input type="text" id="login-username" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-3 text-white focus:border-orange-500 outline-none transition" placeholder="Örn: patron, muhasebe.amir">
+                </div>
+                <div>
+                    <label class="block text-zinc-400 mb-1 text-sm"><i class="fa-solid fa-lock text-orange-500 w-4"></i> Şifre</label>
+                    <input type="password" id="login-password" value="1234" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-3 text-white focus:border-orange-500 outline-none transition">
+                </div>
+            </div>
+            
+            <button onclick="Auth.login()" class="w-full mt-4 bg-orange-600 hover:bg-orange-700 text-white font-semibold py-3 rounded-lg transition shadow-lg shadow-orange-900/20">
+                Sisteme Giriş Yap <i class="fa-solid fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="app-container" class="flex w-full h-full hidden">
+        
+        <aside class="w-64 glass-panel border-r border-zinc-800 flex flex-col transition-all duration-300 z-20 hidden md:flex h-full">
+            <div class="p-6 border-b border-zinc-800 flex items-center gap-4 cursor-pointer hover:bg-zinc-800/50 transition" onclick="Views.navigate('dashboard')">
+                <div class="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center shadow-lg shadow-orange-500/20">
+                    <i class="fa-solid fa-crown text-white text-xl"></i>
+                </div>
+                <div>
+                    <h2 class="font-bold text-lg tracking-wider">RİYASET</h2>
+                    <p class="text-xs text-orange-500">Yönetim Paneli</p>
+                </div>
+            </div>
+
+            <div class="p-4 border-b border-zinc-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-zinc-700 flex items-center justify-center text-xl overflow-hidden text-orange-400">
+                        <i class="fa-solid fa-user-tie"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                        <p id="current-user-name" class="font-semibold text-sm truncate">Kullanıcı Adı</p>
+                        <p id="current-user-role" class="text-xs text-zinc-400 truncate">Rol</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1" id="sidebar-nav">
+                </nav>
+
+            <div class="p-4 border-t border-zinc-800 space-y-2">
+                <button onclick="Views.openProfileSettings()" class="flex items-center gap-3 text-zinc-400 hover:text-white w-full p-2 rounded-lg transition hover:bg-zinc-800">
+                    <i class="fa-solid fa-user-gear"></i> Şifre / Profil
+                </button>
+                <button onclick="Auth.logout()" class="flex items-center gap-3 text-zinc-400 hover:text-red-500 w-full p-2 rounded-lg transition hover:bg-red-500/10">
+                    <i class="fa-solid fa-right-from-bracket"></i> Sistemden Çık
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col h-screen overflow-hidden relative">
+            <header class="glass-panel border-b border-zinc-800 h-16 flex items-center justify-between px-6 z-10">
+                <div class="flex items-center gap-4">
+                    <button class="md:hidden text-zinc-400 hover:text-white" onclick="document.querySelector('aside').classList.toggle('hidden')">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                    <h2 id="page-title" class="text-lg font-semibold text-white">Gösterge Paneli</h2>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="hidden md:flex items-center gap-2 text-sm text-zinc-400">
+                        <i class="fa-regular fa-calendar text-orange-500"></i>
+                        <span id="current-date"></span>
+                    </div>
+                </div>
+            </header>
+
+            <div id="content-area" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+                </div>
+        </main>
+    </div>
+
+    <div id="modal-backdrop" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity p-4">
+        <div id="modal-content" class="glass-panel w-full max-w-lg rounded-2xl border border-zinc-700 shadow-2xl transform scale-95 transition-transform flex flex-col max-h-[90vh]">
+            <div class="p-5 border-b border-zinc-700 flex justify-between items-center">
+                <h3 id="modal-title" class="text-lg font-semibold text-white">Modal Başlık</h3>
+                <button onclick="UI.hideModal()" class="text-zinc-400 hover:text-white transition"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="modal-body" class="p-6 overflow-y-auto"></div>
+            <div id="modal-footer" class="p-5 border-t border-zinc-700 flex justify-end gap-3 bg-zinc-900/50 rounded-b-2xl"></div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-3"></div>
+
+    <script>
+        // --- VERİTABANI & SİSTEM (Backend Simülasyonu) ---
+        const DB = {
+            data: {
+                users: [], announcements: [], tasks: [], 
+                advances: [], offers: [], requests: [], logs: []
+            },
+            
+            init() {
+                const stored = localStorage.getItem('riyaset_db_full');
+                if (stored) {
+                    this.data = JSON.parse(stored);
+                } else {
+                    this.seedData();
+                    this.save();
+                }
+            },
+
+            save() { localStorage.setItem('riyaset_db_full', JSON.stringify(this.data)); },
+
+            seedData() {
+                let idCounter = 1;
+                const addUser = (name, username, role, dept, salary) => {
+                    this.data.users.push({ 
+                        id: `u${idCounter++}`, name, username, password: '1234', 
+                        role, department: dept, isActive: true, salary: salary 
+                    });
+                };
+
+                // Gerçek isimli örnek maaşlı kurulum (Patron: 150k, Yardımcı 95k, Amir 65k, Personel 42.5k)
+                addUser('Cengiz HAN', 'patron', 'patron', 'yonetim', 150000);
+                addUser('Hakan YILDIRIM', 'yardimci', 'yardimci', 'yonetim', 95000);
+
+                addUser('Murat AYGÜN', 'siber.amir', 'amir', 'siber', 65000);
+                addUser('Ali VEFA', 'siber.1', 'personel', 'siber', 42500);
+
+                addUser('Zeynep KAYA', 'yazilim.amir', 'amir', 'yazilim', 65000);
+                addUser('Kemal SUNAL', 'yazilim.1', 'personel', 'yazilim', 42500);
+
+                addUser('Demir ÇELİK', 'donanim.amir', 'amir', 'donanim', 65000);
+                addUser('Caner ERKİN', 'donanim.1', 'personel', 'donanim', 42500);
+
+                addUser('Ayşe FATMA', 'muhasebe.amir', 'amir', 'muhasebe', 65000);
+                addUser('Fatma GÜL', 'muhasebe.1', 'personel', 'muhasebe', 42500);
+
+                addUser('Acme A.Ş.', 'musteri.1', 'musteri', 'musteri', 0);
+
+                this.data.announcements.push({
+                    id: 'd1', title: 'Sistem Güncellemesi',
+                    content: 'Bordro sistemleri, profil/isim değiştirme paneli, efor bazlı görev atama, Birim değiştirme ve Müşteri teklifleri modülleri aktifleştirilmiştir.',
+                    date: new Date().toISOString(), author: 'Cengiz HAN'
+                });
+            },
+            getUser(id) { return this.data.users.find(u => u.id === id); }
+        };
+
+        const Logger = {
+            log(action, detail) {
+                const user = Auth.currentUser;
+                DB.data.logs.push({
+                    id: 'log' + Date.now(),
+                    userId: user ? user.id : 'SYSTEM',
+                    userName: user ? user.name : 'Sistem',
+                    action: action,
+                    detail: detail,
+                    date: new Date().toISOString()
+                });
+                DB.save();
+            }
+        };
+
+        // --- AUTH ---
+        const Auth = {
+            currentUser: null,
+
+            check() {
+                const storedUser = sessionStorage.getItem('riyaset_user_full');
+                if (storedUser) {
+                    this.currentUser = JSON.parse(storedUser);
+                    // Pasif kontrolü
+                    const freshUser = DB.getUser(this.currentUser.id);
+                    if(freshUser && !freshUser.isActive) {
+                        this.logout(false);
+                        return false;
+                    }
+                    return true;
+                }
+                return false;
+            },
+
+            login() {
+                const un = document.getElementById('login-username').value.trim();
+                const pw = document.getElementById('login-password').value;
+                const user = DB.data.users.find(u => u.username === un && u.password === pw);
+                
+                if (user) {
+                    if(!user.isActive) {
+                        return UI.toast('Hesabınız askıya alınmıştır. Yönetimle iletişime geçin.', 'error');
+                    }
+                    this.currentUser = user;
+                    sessionStorage.setItem('riyaset_user_full', JSON.stringify(user));
+                    
+                    Logger.log('GİRİŞ_YAPILDI', 'Sisteme başarıyla giriş yaptı.');
+                    
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('app-container').classList.remove('hidden');
+                    App.setupEnvironment();
+                } else {
+                    UI.toast('Kullanıcı adı veya şifre hatalı!', 'error');
+                }
+            },
+
+            logout(showLog = true) {
+                if(this.currentUser && showLog) {
+                    Logger.log('ÇIKIŞ_YAPILDI', 'Sistemden güvenli çıkış yapıldı.');
+                }
+                sessionStorage.removeItem('riyaset_user_full');
+                window.location.reload();
+            }
+        };
+
+        // --- UI ---
+        const UI = {
+            toast(msg, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const colors = { success: 'bg-emerald-500 text-white', error: 'bg-red-500 text-white', warning: 'bg-orange-500 text-white', info: 'bg-blue-500 text-white' };
+                const icons = { success: 'fa-check-circle', error: 'fa-circle-exclamation', warning: 'fa-triangle-exclamation', info: 'fa-info-circle' };
+
+                toast.className = `flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg ${colors[type]} toast-enter z-50`;
+                toast.innerHTML = `<i class="fa-solid ${icons[type]}"></i> <span class="font-medium">${msg}</span>`;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.classList.replace('toast-enter', 'toast-exit');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
+            },
+
+            showModal(title, bodyHTML, footerHTML) {
+                document.getElementById('modal-title').innerText = title;
+                document.getElementById('modal-body').innerHTML = bodyHTML;
+                document.getElementById('modal-footer').innerHTML = footerHTML;
+                const backdrop = document.getElementById('modal-backdrop');
+                const content = document.getElementById('modal-content');
+                backdrop.classList.remove('hidden');
+                setTimeout(() => {
+                    backdrop.classList.remove('opacity-0');
+                    content.classList.remove('scale-95');
+                }, 10);
+            },
+
+            hideModal() {
+                const backdrop = document.getElementById('modal-backdrop');
+                const content = document.getElementById('modal-content');
+                backdrop.classList.add('opacity-0');
+                content.classList.add('scale-95');
+                setTimeout(() => { backdrop.classList.add('hidden'); }, 300);
+            },
+
+            formatDate(isoString, includeTime=false) {
+                if(!isoString) return '-';
+                const d = new Date(isoString);
+                const opts = { day: '2-digit', month: 'short', year: 'numeric' };
+                if(includeTime) { opts.hour = '2-digit'; opts.minute = '2-digit'; }
+                return d.toLocaleDateString('tr-TR', opts);
+            },
+            
+            getDeptName(deptCode) {
+                const map = {
+                    'yonetim': 'Yönetim', 'siber': 'Siber Güvenlik', 'grafik': 'Grafik Tasarım',
+                    'yazilim': 'Yazılım', 'donanim': 'Donanım', 'muhasebe': 'Muhasebe', 'musteri': 'Müşteri Hesabı'
+                };
+                return map[deptCode] || deptCode;
+            },
+
+            sanitizeForPDF(text) {
+                if(!text) return '';
+                return text.toString()
+                    .replace(/ğ/g,'g').replace(/Ğ/g,'G')
+                    .replace(/ü/g,'u').replace(/Ü/g,'U')
+                    .replace(/ş/g,'s').replace(/Ş/g,'S')
+                    .replace(/ı/g,'i').replace(/İ/g,'I')
+                    .replace(/ö/g,'o').replace(/Ö/g,'O')
+                    .replace(/ç/g,'c').replace(/Ç/g,'C');
+            }
+        };
+
+        // --- VIEWS ---
+        const Views = {
+            currentView: 'dashboard',
+
+            navigate(viewName) {
+                this.currentView = viewName;
+                document.querySelectorAll('#sidebar-nav a').forEach(el => {
+                    el.classList.remove('bg-orange-500/10', 'text-orange-500', 'border-r-2', 'border-orange-500');
+                    el.classList.add('text-zinc-400');
+                });
+                const activeLink = document.getElementById(`nav-${viewName}`);
+                if (activeLink) {
+                    activeLink.classList.remove('text-zinc-400');
+                    activeLink.classList.add('bg-orange-500/10', 'text-orange-500', 'border-r-2', 'border-orange-500');
+                }
+
+                const contentArea = document.getElementById('content-area');
+                if (viewName === 'dashboard') this.renderDashboard(contentArea);
+                else if (viewName === 'tasks') this.renderTasks(contentArea);
+                else if (viewName === 'requests') this.renderRequests(contentArea);
+                else if (viewName === 'advances') this.renderAdvances(contentArea);
+                else if (viewName === 'payroll') this.renderPayroll(contentArea);
+                else if (viewName === 'personnel') this.renderPersonnel(contentArea);
+                else if (viewName === 'offers') this.renderOffers(contentArea);
+                else if (viewName === 'systemlogs') this.renderSystemLogs(contentArea);
+            },
+
+            // --- ŞİFRE / PROFİL DEĞİŞTİRME ---
+            openProfileSettings() {
+                const user = Auth.currentUser;
+                const html = `
+                    <div class="space-y-4">
+                        <div class="p-3 bg-blue-500/10 border border-blue-500/30 rounded text-blue-400 text-xs mb-4">
+                            <i class="fa-solid fa-circle-info"></i> Profil bilgilerinizi veya şifrenizi değiştirmek için mevcut şifrenizi girmelisiniz. Şifre değiştirmek istemiyorsanız yeni şifre alanlarını boş bırakın.
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Hesap Sahibi (Ad Soyad)</label>
+                            <input type="text" id="cp-name" value="${user.name}" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Sistem Kullanıcı Adı (Giriş ID)</label>
+                            <input type="text" id="cp-username" value="${user.username}" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white">
+                        </div>
+                        
+                        <hr class="border-zinc-800 my-4">
+                        
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Mevcut Şifreniz <span class="text-red-500">*</span></label>
+                            <input type="password" id="cp-old" placeholder="Değişiklikleri kaydetmek için zorunlu" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Yeni Şifre (Değiştirmek isterseniz)</label>
+                            <input type="password" id="cp-new1" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Yeni Şifre (Tekrar)</label>
+                            <input type="password" id="cp-new2" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white">
+                        </div>
+                    </div>
+                `;
+                UI.showModal('Profil ve Şifre Ayarları', html, `
+                    <button onclick="UI.hideModal()" class="px-4 py-2 bg-zinc-800 text-white rounded hover:bg-zinc-700 transition">İptal</button>
+                    <button onclick="Views.saveProfile()" class="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 transition">Güncelle ve Kaydet</button>
+                `);
+            },
+
+            saveProfile() {
+                const newName = document.getElementById('cp-name').value.trim();
+                const newUsername = document.getElementById('cp-username').value.trim();
+                const oldP = document.getElementById('cp-old').value;
+                const new1 = document.getElementById('cp-new1').value;
+                const new2 = document.getElementById('cp-new2').value;
+
+                if(!newName || !newUsername || !oldP) return UI.toast('Ad Soyad, Kullanıcı Adı ve Mevcut Şifre alanları zorunludur.', 'warning');
+
+                const freshUser = DB.getUser(Auth.currentUser.id);
+                if(freshUser.password !== oldP) return UI.toast('Mevcut şifreniz hatalı!', 'error');
+
+                if(newUsername !== freshUser.username && DB.data.users.find(u => u.username === newUsername)) {
+                    return UI.toast('Bu kullanıcı adı başka bir personel tarafından kullanılıyor.', 'error');
+                }
+
+                if(new1 || new2) {
+                    if(new1 !== new2) return UI.toast('Yeni şifreler eşleşmiyor.', 'error');
+                    freshUser.password = new1;
+                }
+
+                freshUser.name = newName;
+                freshUser.username = newUsername;
+
+                DB.save();
+                Auth.currentUser = freshUser;
+                sessionStorage.setItem('riyaset_user_full', JSON.stringify(freshUser));
+                document.getElementById('current-user-name').innerText = freshUser.name;
+
+                Logger.log('PROFİL_GÜNCELLENDİ', 'Kullanıcı profil veya şifre bilgilerini değiştirdi.');
+                UI.hideModal();
+                UI.toast('Profil bilgileriniz başarıyla güncellendi.', 'success');
+                this.navigate(this.currentView);
+            },
+
+            // --- DASHBOARD ---
+            renderDashboard(container) {
+                document.getElementById('page-title').innerText = "Gösterge Paneli";
+                const user = Auth.currentUser;
+                let html = '';
+
+                if(user.role === 'musteri') {
+                    html += `
+                        <div class="glass-panel rounded-xl p-8 text-center mb-6 border border-purple-500/30">
+                            <i class="fa-solid fa-handshake text-5xl text-purple-500 mb-4"></i>
+                            <h2 class="text-2xl font-bold mb-2">Hoş Geldiniz, ${user.name}</h2>
+                            <p class="text-zinc-400">Riyaset Müşteri Paneline giriş yaptınız. Taleplerinizi Teklifler menüsünden iletebilirsiniz.</p>
+                            <button onclick="Views.navigate('offers')" class="mt-6 bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg transition shadow-lg">Tekliflerime Git</button>
+                        </div>
+                    `;
+                    container.innerHTML = html; return;
+                }
+
+                html += this.renderAnnouncementsHTML();
+
+                html += `<div class="grid grid-cols-1 md:grid-cols-3 gap-6">`;
+                
+                let myTasks = [];
+                if(user.role === 'amir') myTasks = DB.data.tasks.filter(t => t.amirId === user.id && t.status === 'Yeni');
+                if(user.role === 'personel') myTasks = DB.data.tasks.filter(t => t.personelId === user.id && t.status === 'İşlemde');
+                
+                html += `
+                    <div class="glass-panel p-5 rounded-xl flex items-center gap-4 border-l-4 border-l-blue-500 hover:bg-zinc-800/50 transition cursor-pointer" onclick="Views.navigate('tasks')">
+                        <div class="w-12 h-12 rounded-full bg-blue-500/20 text-blue-500 flex items-center justify-center text-xl"><i class="fa-solid fa-list-check"></i></div>
+                        <div><p class="text-zinc-400 text-sm">Aksiyon Bekleyen Görev</p><h3 class="text-2xl font-bold">${myTasks.length}</h3></div>
+                    </div>
+                `;
+
+                if(['patron', 'yardimci'].includes(user.role)) {
+                    html += `
+                        <div class="glass-panel p-5 rounded-xl flex items-center gap-4 border-l-4 border-l-emerald-500 hover:bg-zinc-800/50 transition cursor-pointer" onclick="Views.navigate('personnel')">
+                            <div class="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center text-xl"><i class="fa-solid fa-users"></i></div>
+                            <div><p class="text-zinc-400 text-sm">Aktif Personel Sayısı</p><h3 class="text-2xl font-bold">${DB.data.users.filter(u=>u.role!=='musteri' && u.isActive).length}</h3></div>
+                        </div>
+                        <div class="glass-panel p-5 rounded-xl flex items-center gap-4 border-l-4 border-l-purple-500 hover:bg-zinc-800/50 transition cursor-pointer" onclick="Views.navigate('offers')">
+                            <div class="w-12 h-12 rounded-full bg-purple-500/20 text-purple-500 flex items-center justify-center text-xl"><i class="fa-solid fa-file-signature"></i></div>
+                            <div><p class="text-zinc-400 text-sm">Bekleyen Teklifler</p><h3 class="text-2xl font-bold">${DB.data.offers.filter(o=>o.status==='beklemede').length}</h3></div>
+                        </div>
+                    `;
+                } else {
+                    let myRequests = DB.data.requests.filter(r => r.userId === user.id);
+                    html += `
+                        <div class="glass-panel p-5 rounded-xl flex items-center gap-4 border-l-4 border-l-orange-500 hover:bg-zinc-800/50 transition cursor-pointer" onclick="Views.navigate('requests')">
+                            <div class="w-12 h-12 rounded-full bg-orange-500/20 text-orange-500 flex items-center justify-center text-xl"><i class="fa-solid fa-code-pull-request"></i></div>
+                            <div><p class="text-zinc-400 text-sm">Açtığım Talepler</p><h3 class="text-2xl font-bold">${myRequests.length}</h3></div>
+                        </div>
+                    `;
+                }
+                html += `</div>`;
+                container.innerHTML = html;
+            },
+
+            renderAnnouncementsHTML() {
+                const isManagement = ['patron', 'yardimci'].includes(Auth.currentUser.role);
+                let html = `
+                    <div class="glass-panel rounded-xl p-5 mb-6 border border-zinc-700">
+                        <div class="flex justify-between items-center mb-4 border-b border-zinc-800 pb-2">
+                            <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-bullhorn text-orange-500"></i> Yönetim Duyuruları</h3>
+                            ${isManagement ? `<button onclick="Views.newAnnouncement()" class="bg-orange-600 hover:bg-orange-700 text-white text-xs px-3 py-1.5 rounded transition shadow-lg"><i class="fa-solid fa-plus mr-1"></i> Yeni Duyuru</button>` : ''}
+                        </div>
+                        <div class="space-y-3 max-h-48 overflow-y-auto pr-2">
+                `;
+                
+                const list = [...DB.data.announcements].reverse();
+                if(list.length === 0) html += `<p class="text-zinc-500 italic text-sm">Aktif duyuru bulunmamaktadır.</p>`;
+                else {
+                    list.forEach(a => {
+                        html += `
+                            <div class="bg-zinc-900/50 p-3 rounded-lg border-l-2 border-l-orange-500">
+                                <div class="flex justify-between items-start mb-1">
+                                    <h4 class="font-semibold text-orange-400 text-sm">${a.title}</h4>
+                                    <span class="text-xs text-zinc-500">${UI.formatDate(a.date)}</span>
+                                </div>
+                                <p class="text-sm text-zinc-300 mb-2">${a.content}</p>
+                                <div class="text-[10px] text-zinc-500 border-t border-zinc-800/50 pt-1">
+                                    <i class="fa-solid fa-pen-nib text-orange-700 mr-1"></i> Yayınlayan: <span class="font-semibold text-orange-500/80">${a.author}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                html += `</div></div>`;
+                return html;
+            },
+
+            newAnnouncement() {
+                const html = `
+                    <input type="text" id="ann-title" placeholder="Başlık" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white mb-3">
+                    <textarea id="ann-content" rows="4" placeholder="İçerik..." class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white"></textarea>
+                `;
+                UI.showModal('Yeni Duyuru', html, `
+                    <button onclick="UI.hideModal()" class="px-4 py-2 bg-zinc-800 text-white rounded hover:bg-zinc-700">İptal</button>
+                    <button onclick="Views.saveAnnouncement()" class="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700">Yayınla</button>
+                `);
+            },
+            saveAnnouncement() {
+                const title = document.getElementById('ann-title').value;
+                const content = document.getElementById('ann-content').value;
+                if(!title || !content) return;
+                DB.data.announcements.push({ id: 'd' + Date.now(), title, content, date: new Date().toISOString(), author: Auth.currentUser.name });
+                DB.save();
+                Logger.log('DUYURU_YAYINLANDI', `Başlık: ${title}`);
+                UI.hideModal();
+                if(this.currentView === 'dashboard') this.renderDashboard(document.getElementById('content-area'));
+            },
+
+            // --- GÖREVLENDİRME & EFOR --- 
+            renderTasks(container) {
+                document.getElementById('page-title').innerText = "Görevlendirme Sistemi";
+                const user = Auth.currentUser;
+                let html = `
+                    <div class="glass-panel p-6 rounded-xl border border-zinc-800">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold">Görev Panosu</h3>
+                            ${['patron', 'yardimci'].includes(user.role) ? `<button onclick="Views.newTask()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition"><i class="fa-solid fa-plus mr-1"></i> Görev Ata</button>` : ''}
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+                        <thead><tr class="border-b border-zinc-700 text-zinc-400 text-xs uppercase tracking-wider">
+                            <th class="p-3">Görev</th><th class="p-3">Sorumlular</th><th class="p-3">Tarih / Efor</th><th class="p-3">Durum</th><th class="p-3 text-right">İşlem</th>
+                        </tr></thead><tbody>
+                `;
+
+                let tasks = ['patron', 'yardimci'].includes(user.role) ? DB.data.tasks : DB.data.tasks.filter(t => t.amirId === user.id || t.personelId === user.id || t.createdBy === user.name);
+
+                tasks.reverse().forEach(t => {
+                    const amir = DB.getUser(t.amirId);
+                    const per = t.personelId ? DB.getUser(t.personelId) : null;
+                    
+                    let statusHtml = t.status === 'Yeni' ? `<span class="bg-red-500/20 text-red-400 px-2 py-1 rounded text-xs"><i class="fa-solid fa-hourglass-start mr-1"></i> Amir Bekliyor</span>` :
+                                     t.status === 'İşlemde' ? `<span class="bg-blue-500/20 text-blue-400 px-2 py-1 rounded text-xs"><i class="fa-solid fa-spinner fa-spin mr-1"></i> İşlemde</span>` :
+                                     t.status === 'Onay Bekliyor' ? `<span class="bg-orange-500/20 text-orange-400 px-2 py-1 rounded text-xs"><i class="fa-solid fa-eye mr-1"></i> Yönetim/Amir Onayı</span>` :
+                                     `<span class="bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded text-xs"><i class="fa-solid fa-check mr-1"></i> Tamamlandı</span>`;
+
+                    let actionHtml = `<button onclick="Views.viewTask('${t.id}')" class="text-zinc-400 hover:text-white px-2" title="Detay Görüntüle"><i class="fa-solid fa-circle-info text-lg"></i></button>`;
+                    
+                    let isManagement = ['patron', 'yardimci'].includes(user.role);
+
+                    if (t.status === 'Yeni' && user.role === 'amir' && t.amirId === user.id) {
+                        actionHtml += `<button onclick="Views.forwardTaskToPersonel('${t.id}')" class="bg-blue-600 hover:bg-blue-500 text-white px-2 py-1 rounded text-xs ml-1 transition" title="Personele Ver">Personele Ver</button>`;
+                        actionHtml += `<button onclick="Views.forwardTaskToAmir('${t.id}')" class="bg-purple-600 hover:bg-purple-500 text-white px-2 py-1 rounded text-xs ml-1 transition" title="Başka Amire Yönlendir"><i class="fa-solid fa-share-nodes"></i></button>`;
+                    } 
+                    else if (t.status === 'İşlemde' && user.role === 'personel' && t.personelId === user.id) {
+                        actionHtml += `<button onclick="Views.finishTask('${t.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded text-xs ml-1 transition">Bitir</button>`;
+                    } 
+                    else if (t.status === 'Onay Bekliyor' && (isManagement || (user.role === 'amir' && t.amirId === user.id))) {
+                        actionHtml += `<button onclick="Views.reviewTask('${t.id}')" class="bg-orange-600 hover:bg-orange-500 text-white px-3 py-1 rounded text-xs ml-1 transition">Onayla</button>`;
+                    }
+
+                    // Efor Rozeti İşleme
+                    let effortBadge = '';
+                    if (t.effortDetail) {
+                        if (t.effortStatus === 'erken') effortBadge = `<div class="text-[10px] text-emerald-400 mt-1 bg-emerald-500/10 px-1 py-0.5 rounded inline-block whitespace-nowrap"><i class="fa-solid fa-bolt"></i> ${t.effortDetail}</div>`;
+                        else if (t.effortStatus === 'gecikmeli') effortBadge = `<div class="text-[10px] text-red-400 mt-1 bg-red-500/10 px-1 py-0.5 rounded inline-block whitespace-nowrap"><i class="fa-solid fa-triangle-exclamation"></i> ${t.effortDetail}</div>`;
+                        else effortBadge = `<div class="text-[10px] text-blue-400 mt-1 bg-blue-500/10 px-1 py-0.5 rounded inline-block whitespace-nowrap"><i class="fa-solid fa-clock"></i> ${t.effortDetail}</div>`;
+                    }
+
+                    html += `
+                        <tr class="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition">
+                            <td class="p-3"><div class="font-bold">${t.title}</div><div class="text-xs text-zinc-500 truncate max-w-[200px]">${t.desc}</div></td>
+                            <td class="p-3 text-xs"><span class="text-zinc-500">Amir:</span> <span class="text-blue-400">${amir?amir.name:'-'}</span><br><span class="text-zinc-500">Per:</span> <span class="text-emerald-400">${per?per.name:'-'}</span></td>
+                            <td class="p-3 text-xs text-zinc-400">
+                                Baş: ${UI.formatDate(t.startDate)}<br>
+                                <span class="text-orange-400">Hedef: ${UI.formatDate(t.deadline)}</span><br>
+                                ${effortBadge}
+                            </td>
+                            <td class="p-3">${statusHtml}</td><td class="p-3 text-right whitespace-nowrap">${actionHtml}</td>
+                        </tr>
+                    `;
+                });
+
+                if(tasks.length === 0) html += `<tr><td colspan="5" class="text-center p-4 text-zinc-500">Gösterilecek görev yok.</td></tr>`;
+                html += `</tbody></table></div></div>`;
+                container.innerHTML = html;
+            },
+
+            newTask() {
+                // SADECE AMİRLER DEĞİL, TÜM AKTİF ÇALIŞANLAR LİSTELENİR
+                const assignees = DB.data.users.filter(u => ['amir', 'personel'].includes(u.role) && u.isActive);
+                const html = `
+                    <label class="block text-xs text-zinc-400 mb-1">Görev Başlığı</label>
+                    <input type="text" id="t-title" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white mb-3">
+                    <label class="block text-xs text-zinc-400 mb-1">Atanacak Kişi (Amir veya Personel)</label>
+                    <select id="t-assignee" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white mb-3">
+                        ${assignees.map(a => `<option value="${a.id}">${UI.getDeptName(a.department)} - ${a.name} (${a.role.toUpperCase()})</option>`).join('')}
+                    </select>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Başlangıç Tarihi</label>
+                            <input type="date" id="t-start" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white" style="color-scheme: dark;">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Hedef Bitiş Tarihi</label>
+                            <input type="date" id="t-end" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white" style="color-scheme: dark;">
+                        </div>
+                    </div>
+                    <label class="block text-xs text-zinc-400 mb-1">Görev Detayı</label>
+                    <textarea id="t-desc" rows="3" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white"></textarea>
+                `;
+                UI.showModal('Yeni Görev Ata', html, `
+                    <button onclick="UI.hideModal()" class="px-4 py-2 bg-zinc-800 text-white rounded">İptal</button>
+                    <button onclick="Views.saveTask()" class="px-4 py-2 bg-blue-600 text-white rounded">Ata</button>
+                `);
+            },
+            saveTask() {
+                const title = document.getElementById('t-title').value;
+                const desc = document.getElementById('t-desc').value;
+                const assigneeId = document.getElementById('t-assignee').value;
+                const start = document.getElementById('t-start').value;
+                const end = document.getElementById('t-end').value;
+
+                if(!title || !desc || !start || !end) return UI.toast('Tüm detayları doldurun', 'warning');
+                
+                const assignee = DB.getUser(assigneeId);
+                let tAmirId = null;
+                let tPersonelId = null;
+                let tStatus = 'Yeni';
+
+                if (assignee.role === 'amir') {
+                    tAmirId = assignee.id;
+                    tStatus = 'Yeni'; // Amir kendisine gelen işi personele devreder
+                } else {
+                    tPersonelId = assignee.id;
+                    tStatus = 'İşlemde'; // Personele direkt iş gelirse anında işlemde sayılır
+                    // Personelin kendi birimindeki amirini bulup bilgi amaçlı ekleyelim
+                    const deptAmir = DB.data.users.find(u => u.department === assignee.department && u.role === 'amir' && u.isActive);
+                    if (deptAmir) tAmirId = deptAmir.id;
+                }
+
+                DB.data.tasks.push({
+                    id: 't' + Date.now(), title, desc, startDate: start, deadline: end,
+                    createdBy: Auth.currentUser.name, amirId: tAmirId, personelId: tPersonelId, amirNote: '', status: tStatus,
+                    completedDate: null, effortStatus: null, effortDetail: null
+                });
+                DB.save();
+                Logger.log('GÖREV_ATANDI', `Başlık: ${title} -> ${assignee.name} adlı çalışana iletildi.`);
+                UI.hideModal(); this.renderTasks(document.getElementById('content-area'));
+            },
+
+            forwardTaskToPersonel(taskId) {
+                const pers = DB.data.users.filter(u => u.department === Auth.currentUser.department && u.role === 'personel' && u.isActive);
+                if(pers.length === 0) return UI.toast('Aktif personeliniz yok.', 'error');
+                const html = `
+                    <label class="block text-xs text-zinc-400 mb-1">Yönlendirilecek Personel</label>
+                    <select id="f-per" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white mb-3">${pers.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
+                    <label class="block text-xs text-zinc-400 mb-1">Amir Notu (Opsiyonel)</label>
+                    <textarea id="f-note" placeholder="Talimatlarınız..." class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white"></textarea>
+                `;
+                UI.showModal('Personele Ver', html, `
+                    <button onclick="UI.hideModal()" class="px-4 py-2 bg-zinc-800 text-white rounded">İptal</button>
+                    <button onclick="Views.saveForwardPer('${taskId}')" class="px-4 py-2 bg-blue-600 text-white rounded">Ver</button>
+                `);
+            },
+            saveForwardPer(taskId) {
+                const task = DB.data.tasks.find(t => t.id === taskId);
+                task.personelId = document.getElementById('f-per').value;
+                task.amirNote = document.getElementById('f-note').value;
+                task.status = 'İşlemde';
+                DB.save(); UI.hideModal(); this.renderTasks(document.getElementById('content-area'));
+            },
+            
+            forwardTaskToAmir(taskId) {
+                const otherAmirs = DB.data.users.filter(u => u.role === 'amir' && u.id !== Auth.currentUser.id && u.isActive);
+                if(otherAmirs.length === 0) return UI.toast('Sistemde başka aktif amir yok.', 'error');
+
+                const html = `
+                    <div class="text-xs text-orange-400 mb-3">Bu görevi kendi biriminizden başka bir birime devredebilirsiniz.</div>
+                    <label class="block text-xs text-zinc-400 mb-1">Devredilecek Amir</label>
+                    <select id="fa-amir" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white mb-3">${otherAmirs.map(a=>`<option value="${a.id}">${UI.getDeptName(a.department)} - ${a.name}</option>`).join('')}</select>
+                    <label class="block text-xs text-zinc-400 mb-1">Devretme Notunuz (Zorunlu)</label>
+                    <textarea id="fa-note" placeholder="Bu görevi neden devrediyorsunuz?..." class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white"></textarea>
+                `;
+                UI.showModal('Amire Devret', html, `
+                    <button onclick="UI.hideModal()" class="px-4 py-2 bg-zinc-800 text-white rounded">İptal</button>
+                    <button onclick="Views.saveForwardAmir('${taskId}')" class="px-4 py-2 bg-purple-600 text-white rounded">Devret</button>
+                `);
+            },
+            saveForwardAmir(taskId) {
+                const note = document.getElementById('fa-note').value;
+                if(!note) return UI.toast('Devretme notu zorunludur.', 'warning');
+
+                const task = DB.data.tasks.find(t => t.id === taskId);
+                task.desc += `\n\n[Devreden: ${Auth.currentUser.name} -> Not: ${note}]`;
+                task.amirId = document.getElementById('fa-amir').value;
+                DB.save(); 
+                Logger.log('GÖREV_DEVREDİLDİ', `Görev başka amire devredildi.`);
+                UI.hideModal(); this.renderTasks(document.getElementById('content-area'));
+            },
+
+            finishTask(taskId) {
+                const t = DB.data.tasks.find(t => t.id === taskId);
+                t.status = 'Onay Bekliyor';
+                t.completedDate = new Date().toISOString();
+
+                // Efor Analizi Hesaplama (Gün Farkı)
+                const deadline = new Date(t.deadline);
+                const completed = new Date(t.completedDate);
+                // Saatleri sıfırla ki sadece gün olarak karşılaştırsın
+                deadline.setHours(0,0,0,0);
+                completed.setHours(0,0,0,0);
+                
+                const diffTime = completed - deadline;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+
+                if (diffDays < 0) {
+                    t.effortDetail = `${Math.abs(diffDays)} gün erken tamamlandı.`;
+                    t.effortStatus = 'erken';
+                } else if (diffDays > 0) {
+                    t.effortDetail = `${diffDays} gün gecikmeli tamamlandı!`;
+                    t.effortStatus = 'gecikmeli';
+                } else {
+                    t.effortDetail = `Tam zamanında tamamlandı.`;
+                    t.effortStatus = 'zamaninda';
+                }
+
+                DB.save(); 
+                UI.toast('İş bitirildi. Onaya sunuldu.', 'success');
+                this.renderTasks(document.getElementById('content-area'));
+            },
+            reviewTask(taskId) {
+                UI.showModal('Görev Onayı', '<p class="text-zinc-300">Personel görevi tamamladığını bildirdi. Onaylayabilir veya reddedip geri gönderebilirsiniz.</p>', `
+                    <button onclick="Views.updTask('${taskId}', 'İşlemde')" class="px-4 py-2 bg-red-600 text-white rounded">Geri Gönder</button>
+                    <button onclick="Views.updTask('${taskId}', 'Tamamlandı')" class="px-4 py-2 bg-emerald-600 text-white rounded">Onayla (Tamamla)</button>
+                `);
+            },
+            updTask(taskId, st) {
+                const t = DB.data.tasks.find(t => t.id === taskId);
+                t.status = st;
+                // Reddedilirse eforu sıfırla ki personel tekrar bitirdiğinde baştan hesaplansın
+                if (st === 'İşlemde') {
+                    t.completedDate = null;
+                    t.effortDetail = null;
+                    t.effortStatus = null;
+                }
+                DB.save(); 
+                if(st === 'Tamamlandı') Logger.log('GÖREV_TAMAMLANDI', `Başlık: ${t.title}`);
+                UI.hideModal(); 
+                UI.toast(st === 'Tamamlandı' ? 'Görev Tamamlandı!' : 'Görev geri gönderildi.', 'info');
+                this.renderTasks(document.getElementById('content-area'));
+            },
+            viewTask(id) {
+                const t = DB.data.tasks.find(t => t.id === id);
+                UI.showModal(t.title, `
+                    <div class="text-xs text-zinc-400 mb-2">Oluşturan: ${t.createdBy} | Hedef Bitiş: ${UI.formatDate(t.deadline)}</div>
+                    <div class="bg-zinc-900 p-3 rounded text-sm text-zinc-300 border border-zinc-700 whitespace-pre-wrap">${t.desc}</div>
+                    ${t.amirNote ? `<div class="mt-3 bg-blue-900/20 border border-blue-900/50 p-2 rounded text-xs text-blue-200">Amir Notu: ${t.amirNote}</div>` : ''}
+                    ${t.effortDetail ? `<div class="mt-3 bg-zinc-800 p-2 rounded text-xs text-zinc-300 border border-zinc-700"><strong>Efor Analizi:</strong> ${t.effortDetail} (Bitiş: ${UI.formatDate(t.completedDate)})</div>` : ''}
+                `, `<button onclick="UI.hideModal()" class="px-4 py-2 bg-zinc-800 text-white rounded">Kapat</button>`);
+            },
+
+            // --- TALEPLER (İZİN, DONANIM, AVANS, DİĞER) ---
+            renderRequests(container) {
+                document.getElementById('page-title').innerText = "Talepler Paneli";
+                const user = Auth.currentUser;
+                
+                let html = `
+                    <div class="glass-panel p-6 rounded-xl border border-zinc-700">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold"><i class="fa-solid fa-code-pull-request text-orange-500 mr-2"></i> Sistem Talepleri</h3>
+                            <button onclick="Views.newRequest()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm transition shadow-lg"><i class="fa-solid fa-plus mr-1"></i> Yeni Talep</button>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+                        <thead><tr class="border-b border-zinc-700 text-zinc-400 text-xs uppercase tracking-wider">
+                            <th class="p-3">Tür / Ek Detay</th><th class="p-3">Talep Eden</th><th class="p-3">Açıklama</th><th class="p-3">Tarih</th><th class="p-3">Durum</th><th class="p-3 text-right">İşlem</th>
+                        </tr></thead><tbody>
+                `;
+
+                let displayReqs = [];
+                if(['patron', 'yardimci'].includes(user.role)) {
+                    displayReqs = DB.data.requests;
+                } else if(user.department === 'muhasebe') {
+                    displayReqs = DB.data.requests.filter(r => r.type === 'Avans' || r.userId === user.id);
+                } else if(user.department === 'donanim' && user.role === 'amir') {
+                    displayReqs = DB.data.requests.filter(r => r.type === 'Donanım' || r.userId === user.id);
+                } else if(user.role === 'amir') {
+                    displayReqs = DB.data.requests.filter(r => {
+                        const rUser = DB.getUser(r.userId);
+                        return r.userId === user.id || (rUser && rUser.department === user.department && r.type === 'İzin');
+                    });
+                } else {
+                    displayReqs = DB.data.requests.filter(r => r.userId === user.id);
+                }
+
+                displayReqs.reverse().forEach(r => {
+                    const reqUser = DB.getUser(r.userId);
+                    let badge = r.status === 'Bekliyor' ? `<span class="bg-orange-500/20 text-orange-400 px-2 py-1 rounded text-xs">Değerlendirmede</span>` :
+                                r.status === 'Onaylandı' ? `<span class="bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded text-xs">Onaylandı</span>` : 
+                                `<span class="bg-red-500/20 text-red-400 px-2 py-1 rounded text-xs">Reddedildi</span>`;
+
+                    let icon = 'fa-circle-dot text-zinc-400';
+                    if (r.type === 'İzin') icon = 'fa-plane-departure text-blue-400';
+                    else if (r.type === 'Donanım') icon = 'fa-computer text-purple-400';
+                    else if (r.type === 'Avans') icon = 'fa-money-bill-wave text-emerald-400';
+
+                    let extraInfo = '';
+                    if (r.amount) extraInfo = `<br><span class="text-emerald-400 font-bold">${r.amount} ₺</span>`;
+                    if (r.startDate && r.endDate) extraInfo = `<br><span class="text-blue-400 text-xs">${UI.formatDate(r.startDate)} - ${UI.formatDate(r.endDate)}</span>`;
+
+                    let actionHtml = '-';
+                    if(r.status === 'Bekliyor') {
+                        let canApprove = false;
+                        if(['patron', 'yardimci'].includes(user.role)) canApprove = true;
+                        if(user.department === 'muhasebe' && r.type === 'Avans' && r.userId !== user.id) canApprove = true;
+                        if(user.department === 'donanim' && r.role === 'amir' && r.type === 'Donanım') canApprove = true;
+                        if(user.role === 'amir' && r.type === 'İzin' && reqUser && reqUser.department === user.department && r.userId !== user.id) canApprove = true;
+
+                        if(canApprove) {
+                            actionHtml = `
+                                <button onclick="Views.updateRequest('${r.id}', 'Onaylandı')" class="text-emerald-500 hover:text-emerald-400 px-1"><i class="fa-solid fa-check-circle text-lg"></i></button>
+                                <button onclick="Views.updateRequest('${r.id}', 'Reddedildi')" class="text-red-500 hover:text-red-400 px-1"><i class="fa-solid fa-times-circle text-lg"></i></button>
+                            `;
+                        }
+                    }
+
+                    html += `
+                        <tr class="border-b border-zinc-800/50 hover:bg-zinc-800/30">
+                            <td class="p-3"><i class="fa-solid ${icon} mr-2"></i> ${r.type}${extraInfo}</td>
+                            <td class="p-3 font-medium">${reqUser ? reqUser.name : '-'} <span class="text-xs text-zinc-500 block">${reqUser ? UI.getDeptName(reqUser.department) : ''}</span></td>
+                            <td class="p-3 text-sm text-zinc-300 max-w-[200px] truncate" title="${r.desc}">${r.desc}</td>
+                            <td class="p-3 text-xs text-zinc-500">${UI.formatDate(r.date)}</td>
+                            <td class="p-3">${badge}</td>
+                            <td class="p-3 text-right">${actionHtml}</td>
+                        </tr>
+                    `;
+                });
+
+                if(displayReqs.length === 0) html += `<tr><td colspan="6" class="p-6 text-center text-zinc-500">Kayıtlı talep bulunmuyor.</td></tr>`;
+                html += `</tbody></table></div></div>`;
+                container.innerHTML = html;
+            },
+
+            toggleRequestFields() {
+                const type = document.getElementById('req-type').value;
+                document.getElementById('req-izin-div').classList.toggle('hidden', type !== 'İzin');
+                document.getElementById('req-avans-div').classList.toggle('hidden', type !== 'Avans');
+                document.getElementById('req-custom-div').classList.toggle('hidden', type !== 'Diğer');
+            },
+
+            newRequest() {
+                const html = `
+                    <label class="block text-xs text-zinc-400 mb-1">Talep Türü</label>
+                    <select id="req-type" onchange="Views.toggleRequestFields()" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white mb-3">
+                        <option value="İzin">İzin Talebi</option>
+                        <option value="Donanım">Donanım / Ekipman Talebi</option>
+                        <option value="Avans">Avans Talebi</option>
+                        <option value="Diğer">Diğer / Özel Talep</option>
+                    </select>
+                    
+                    <div id="req-custom-div" class="hidden mb-3">
+                        <label class="block text-xs text-zinc-400 mb-1">Özel Talep Türünü Belirtin</label>
+                        <input type="text" id="req-custom-type" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white" placeholder="Örn: Masraf Beyanı">
+                    </div>
+
+                    <div id="req-izin-div" class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">İzin Başlangıç Tarihi</label>
+                            <input type="date" id="req-start" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white" style="color-scheme: dark;">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">İzin Bitiş Tarihi</label>
+                            <input type="date" id="req-end" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white" style="color-scheme: dark;">
+                        </div>
+                    </div>
+
+                    <div id="req-avans-div" class="hidden mb-3">
+                        <label class="block text-xs text-zinc-400 mb-1">Talep Edilen Tutar (₺)</label>
+                        <input type="number" id="req-amount" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white" placeholder="Örn: 2500">
+                    </div>
+
+                    <label class="block text-xs text-zinc-400 mb-1">Açıklama / Detay</label>
+                    <textarea id="req-desc" rows="4" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white" placeholder="Detaylı açıklama girin..."></textarea>
+                `;
+                UI.showModal('Yeni Talep Oluştur', html, `
+                    <button onclick="UI.hideModal()" class="px-4 py-2 bg-zinc-800 text-white rounded">İptal</button>
+                    <button onclick="Views.saveRequest()" class="px-4 py-2 bg-orange-600 text-white rounded">Gönder</button>
+                `);
+                
+                // Form alanlarını başlangıç durumuna getirelim
+                setTimeout(() => Views.toggleRequestFields(), 10);
+            },
+
+            saveRequest() {
+                let type = document.getElementById('req-type').value;
+                const desc = document.getElementById('req-desc').value;
+                let amount = null, startDate = null, endDate = null;
+
+                if (type === 'Diğer') {
+                    type = document.getElementById('req-custom-type').value;
+                    if(!type) return UI.toast('Lütfen özel talep türünü belirtin.', 'warning');
+                } else if (type === 'İzin') {
+                    startDate = document.getElementById('req-start').value;
+                    endDate = document.getElementById('req-end').value;
+                    if(!startDate || !endDate) return UI.toast('İzin tarihleri zorunludur.', 'warning');
+                } else if (type === 'Avans') {
+                    amount = parseFloat(document.getElementById('req-amount').value);
+                    if(!amount || amount <= 0) return UI.toast('Geçerli bir avans tutarı girin.', 'warning');
+                }
+
+                if(!desc) return UI.toast('Lütfen talebinizi açıklayın.', 'warning');
+
+                DB.data.requests.push({
+                    id: 'req' + Date.now(), userId: Auth.currentUser.id,
+                    type, desc, date: new Date().toISOString(), status: 'Bekliyor',
+                    amount, startDate, endDate
+                });
+                DB.save();
+                Logger.log('TALEP_AÇILDI', `${type} talebi oluşturuldu.`);
+                UI.hideModal();
+                UI.toast(`${type} talebiniz yetkililere iletildi.`, 'success');
+                this.renderRequests(document.getElementById('content-area'));
+            },
+
+            updateRequest(id, status) {
+                const req = DB.data.requests.find(r => r.id === id);
+                req.status = status;
+                
+                // Eğer avans ise ve onaylandıysa bordroya ve avans çıkışlarına yansıt.
+                if(status === 'Onaylandı' && (req.type === 'Avans' || req.amount)) {
+                    let amount = req.amount;
+                    if (!amount) {
+                        const matches = req.desc.match(/\d+/g);
+                        amount = matches ? parseFloat(matches[0]) : 1000; 
+                    }
+
+                    DB.data.advances.push({
+                        id: 'av' + Date.now(), targetUserId: req.userId,
+                        amount: amount, processedBy: Auth.currentUser.name + ' (Talep Onayı)',
+                        date: new Date().toISOString()
+                    });
+                }
+
+                DB.save();
+                Logger.log('TALEP_SONUÇLANDI', `Bir ${req.type} talebi ${status} olarak işaretlendi.`);
+                UI.toast(`Talep ${status}.`, 'info');
+                this.renderRequests(document.getElementById('content-area'));
+            },
+
+            // --- AVANS YÖNETİMİ ---
+            renderAdvances(container) {
+                const user = Auth.currentUser;
+                if (!['patron', 'yardimci'].includes(user.role) && user.department !== 'muhasebe') return;
+
+                document.getElementById('page-title').innerText = "Finans & Avans Çıkışları";
+                let html = `
+                    <div class="glass-panel p-6 rounded-xl border border-emerald-500/20">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold text-emerald-500">Doğrudan Avans Çıkışı (Muhasebe/Yönetim)</h3>
+                            <button onclick="Views.newAdvance()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm"><i class="fa-solid fa-money-bill-transfer mr-1"></i> Yeni Çıkış</button>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+                        <thead><tr class="border-b border-zinc-700 text-zinc-400 text-xs">
+                            <th class="p-3">Tarih</th><th class="p-3">Alıcı Personel</th><th class="p-3">Birim</th><th class="p-3">Miktar</th><th class="p-3">İşlem Yapan</th>
+                        </tr></thead><tbody>
+                `;
+
+                const list = [...DB.data.advances].reverse();
+                list.forEach(a => {
+                    const targetUser = DB.getUser(a.targetUserId);
+                    html += `
+                        <tr class="border-b border-zinc-800/50 hover:bg-zinc-800/30">
+                            <td class="p-3 text-sm">${UI.formatDate(a.date)}</td>
+                            <td class="p-3 font-medium text-emerald-400">${targetUser ? targetUser.name : 'Bilinmeyen'}</td>
+                            <td class="p-3 text-xs">${targetUser ? UI.getDeptName(targetUser.department) : '-'}</td>
+                            <td class="p-3 font-bold text-white">${a.amount} ₺</td>
+                            <td class="p-3 text-xs text-zinc-500">${a.processedBy}</td>
+                        </tr>
+                    `;
+                });
+
+                if(list.length === 0) html += `<tr><td colspan="5" class="p-6 text-center text-zinc-500">Avans işlemi bulunmuyor.</td></tr>`;
+                html += `</tbody></table></div></div>`;
+                container.innerHTML = html;
+            },
+
+            newAdvance() {
+                const user = Auth.currentUser;
+                let targetUsers = [];
+                // Sadece Aktif kullanıcıları çekelim
+                if (['patron', 'yardimci'].includes(user.role)) targetUsers = DB.data.users.filter(u => u.department === 'muhasebe' && u.isActive);
+                else if (user.department === 'muhasebe') targetUsers = DB.data.users.filter(u => u.department !== 'muhasebe' && u.role !== 'patron' && u.role !== 'musteri' && u.isActive);
+
+                let userOptions = targetUsers.map(u => `<option value="${u.id}">${u.name} (${UI.getDeptName(u.department)})</option>`).join('');
+
+                const html = `
+                    <label class="block text-xs text-zinc-400 mb-1">Avans Verilecek Kişi</label>
+                    <select id="a-user" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white mb-3">${userOptions}</select>
+                    <label class="block text-xs text-zinc-400 mb-1">Miktar (₺)</label>
+                    <input type="number" id="a-amount" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white" placeholder="Örn: 5000">
+                `;
+                UI.showModal('Yeni Doğrudan Avans Çıkışı', html, `
+                    <button onclick="UI.hideModal()" class="px-4 py-2 bg-zinc-800 text-white rounded">İptal</button>
+                    <button onclick="Views.saveAdvance()" class="px-4 py-2 bg-emerald-600 text-white rounded">Onayla ve Kaydet</button>
+                `);
+            },
+            saveAdvance() {
+                const targetUserId = document.getElementById('a-user').value;
+                const amount = document.getElementById('a-amount').value;
+                if(!amount || amount <= 0) return UI.toast('Geçerli bir miktar girin.', 'warning');
+
+                DB.data.advances.push({
+                    id: 'av' + Date.now(), targetUserId: targetUserId,
+                    amount: parseFloat(amount), processedBy: Auth.currentUser.name,
+                    date: new Date().toISOString()
+                });
+                DB.save();
+                Logger.log('AVANS_VERİLDİ', `Miktar: ${amount} TL`);
+                UI.hideModal();
+                UI.toast('Avans işlemi kaydedildi.', 'success');
+                this.renderAdvances(document.getElementById('content-area'));
+            },
+
+            // --- BORDRO (SADECE MUHASEBE & YÖNETİM) ---
+            renderPayroll(container) {
+                const user = Auth.currentUser;
+                if (!['patron', 'yardimci'].includes(user.role) && user.department !== 'muhasebe') return;
+
+                document.getElementById('page-title').innerText = "Şirket Bordrosu";
+                const isMuhasebe = user.department === 'muhasebe';
+                
+                let html = `
+                    <div class="glass-panel p-6 rounded-xl border border-emerald-500/20">
+                        <div class="flex justify-between items-center mb-6">
+                            <div><h3 class="text-lg font-bold text-emerald-500"><i class="fa-solid fa-file-invoice-dollar mr-2"></i> Aktif Personel Bordro Listesi</h3></div>
+                            <button onclick="Views.exportBulkPayroll()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm transition shadow-lg"><i class="fa-solid fa-file-pdf mr-1"></i> Toplu PDF İndir</button>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+                            <thead><tr class="border-b border-zinc-700 text-zinc-400 text-xs uppercase">
+                                <th class="p-3">Personel</th><th class="p-3">Departman</th><th class="p-3">Hakediş & Avans Kesintisi</th><th class="p-3 text-right">Ödenecek Net</th>
+                                ${isMuhasebe ? `<th class="p-3 text-right">İşlem</th>` : ''}
+                            </tr></thead><tbody>
+                `;
+
+                let total = 0;
+                // Sadece Aktif personel filtrelenerek listeye ve hesaplamaya dahil ediliyor. (Pasifler bordroda yer almaz)
+                DB.data.users.filter(u=>u.role !== 'musteri' && u.isActive).forEach(u => {
+                    let salary = u.salary || 0;
+                    
+                    // Personele verilen tüm avansları hesapla
+                    let userAdvances = DB.data.advances.filter(a => a.targetUserId === u.id).reduce((sum, a) => sum + a.amount, 0);
+                    let netSalary = salary - userAdvances;
+                    
+                    total += netSalary;
+                    
+                    let salaryDetail = `Maaş: ${salary.toLocaleString('tr-TR')} ₺`;
+                    if (userAdvances > 0) {
+                        salaryDetail += `<br><span class="text-red-400 block mt-1"><i class="fa-solid fa-arrow-trend-down"></i> Avans: -${userAdvances.toLocaleString('tr-TR')} ₺</span>`;
+                    }
+
+                    html += `
+                        <tr class="border-b border-zinc-800/50 hover:bg-zinc-800/30 text-sm">
+                            <td class="p-3 font-medium">${u.name}</td>
+                            <td class="p-3 text-xs text-zinc-400">${UI.getDeptName(u.department)} - ${u.role}</td>
+                            <td class="p-3 font-mono text-xs">${salaryDetail}</td>
+                            <td class="p-3 text-right font-mono text-emerald-400 font-bold">${netSalary.toLocaleString('tr-TR')} ₺</td>
+                            ${isMuhasebe ? `<td class="p-3 text-right"><button onclick="Views.exportSinglePayroll('${u.id}')" class="text-zinc-400 hover:text-red-500 bg-zinc-800 px-3 py-1 rounded text-xs transition border border-zinc-700"><i class="fa-solid fa-print"></i> Tekli Çıktı</button></td>` : ''}
+                        </tr>
+                    `;
+                });
+
+                html += `</tbody><tfoot>
+                    <tr class="bg-zinc-800/50 font-bold text-lg"><td colspan="3" class="p-3 text-right text-zinc-300">Toplam Ödenecek Net Maaş Yükü:</td><td class="p-3 text-right text-emerald-400">${total.toLocaleString('tr-TR')} ₺</td>
+                    ${isMuhasebe ? `<td></td>` : ''}</tr>
+                </tfoot></table></div></div>`;
+                container.innerHTML = html;
+            },
+
+            exportBulkPayroll() {
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF();
+                    const s = UI.sanitizeForPDF;
+
+                    doc.setFontSize(16);
+                    doc.text(s("RIYASET - Toplu Maas Bordrosu"), 14, 20);
+                    doc.setFontSize(10);
+                    doc.text(s(`Tarih: ${new Date().toLocaleDateString('tr-TR')}`), 14, 28);
+
+                    const tableData = []; let total = 0;
+                    // Yine sadece u.isActive kontrolü (Pasifleri dışarıda bırakır)
+                    DB.data.users.filter(u=>u.role !== 'musteri' && u.isActive).forEach(u => {
+                        let userAdvances = DB.data.advances.filter(a => a.targetUserId === u.id).reduce((sum, a) => sum + a.amount, 0);
+                        let net = (u.salary || 0) - userAdvances;
+                        total += net;
+                        tableData.push([
+                            s(u.name), 
+                            s(UI.getDeptName(u.department)), 
+                            (u.salary||0).toLocaleString('tr-TR') + " TL",
+                            userAdvances > 0 ? "-" + userAdvances.toLocaleString('tr-TR') + " TL" : "0 TL",
+                            net.toLocaleString('tr-TR') + " TL"
+                        ]);
+                    });
+                    tableData.push(["", "TOPLAM", "", "", total.toLocaleString('tr-TR') + " TL"]);
+
+                    doc.autoTable({
+                        startY: 35, head: [['Personel', 'Departman', 'Brut/Ana Maas', 'Avans Kesintisi', 'Net Odenecek']], body: tableData,
+                        theme: 'grid', headStyles: { fillColor: [249, 115, 22] }, footStyles: { fillColor: [50, 50, 50] },
+                        styles: { font: 'helvetica' } 
+                    });
+                    doc.save("Riyaset_Toplu_Bordro.pdf");
+                    Logger.log('PDF_İNDİRİLDİ', 'Toplu bordro PDF olarak indirildi.');
+                } catch (e) { UI.toast("PDF oluşturulamadı.", "error"); }
+            },
+
+            exportSinglePayroll(userId) {
+                const u = DB.getUser(userId);
+                try {
+                    let userAdvances = DB.data.advances.filter(a => a.targetUserId === u.id).reduce((sum, a) => sum + a.amount, 0);
+                    let net = (u.salary || 0) - userAdvances;
+
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF();
+                    const s = UI.sanitizeForPDF;
+
+                    doc.setFontSize(22);
+                    doc.setTextColor(249, 115, 22);
+                    doc.text("RIYASET KURUMSAL", 105, 30, { align: "center" });
+                    
+                    doc.setFontSize(14);
+                    doc.setTextColor(50, 50, 50);
+                    doc.text("PERSONEL MAAS BORDROSU", 105, 42, { align: "center" });
+
+                    const now = new Date();
+                    doc.setFontSize(11);
+                    doc.text(`Donem: ${now.getMonth()+1}/${now.getFullYear()}`, 105, 52, { align: "center" });
+
+                    doc.setLineWidth(0.5);
+                    doc.line(20, 60, 190, 60);
+
+                    doc.autoTable({
+                        startY: 70, margin: { left: 20, right: 20 }, theme: 'plain',
+                        body: [
+                            ['Ad Soyad:', s(u.name)],
+                            ['Departman:', s(UI.getDeptName(u.department))],
+                            ['Gorev / Rol:', s(u.role.toUpperCase())],
+                            ['Ana Maas Hakki:', (u.salary||0).toLocaleString('tr-TR') + " TL"],
+                            ['Kesilen Toplam Avans:', userAdvances > 0 ? "-" + userAdvances.toLocaleString('tr-TR') + " TL" : "0 TL"],
+                            ['Bu Ay Odenecek Net Tutar:', net.toLocaleString('tr-TR') + " TL"]
+                        ],
+                        styles: { fontSize: 12, cellPadding: 4, textColor: [40, 40, 40], font: 'helvetica' },
+                        columnStyles: { 0: { fontStyle: 'bold', cellWidth: 70 } }
+                    });
+
+                    const finalY = doc.lastAutoTable.finalY + 10;
+                    doc.line(20, finalY, 190, finalY);
+
+                    doc.setFontSize(10);
+                    doc.text("Muhasebe Onayi", 40, finalY + 20);
+                    doc.text("Personel Imzasi", 140, finalY + 20);
+
+                    doc.save(`Bordro_${s(u.name.replace(/\s+/g,'_'))}.pdf`);
+                    Logger.log('PDF_İNDİRİLDİ', `${u.name} kişisel bordrosu oluşturuldu.`);
+                    UI.toast("Kişisel bordro indirildi.", "success");
+                } catch (e) { UI.toast("PDF oluşturulamadı.", "error"); }
+            },
+
+            // --- MÜŞTERİ TEKLİFLERİ ---
+            renderOffers(container) {
+                document.getElementById('page-title').innerText = "Müşteri Teklif Yönetimi";
+                const user = Auth.currentUser;
+                let html = `
+                    <div class="glass-panel p-6 rounded-xl border border-purple-500/20">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold text-purple-400"><i class="fa-solid fa-file-signature mr-2"></i> ${user.role === 'musteri' ? 'Gönderdiğim Teklifler' : 'Gelen Müşteri Teklifleri'}</h3>
+                            ${user.role === 'musteri' ? `<button onclick="Views.newOffer()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm"><i class="fa-solid fa-paper-plane mr-1"></i> Yeni Teklif Gönder</button>` : ''}
+                        </div>
+                        <div class="space-y-4">
+                `;
+
+                let displayOffers = user.role === 'musteri' ? DB.data.offers.filter(o => o.customerId === user.id) : DB.data.offers;
+
+                if(displayOffers.length === 0) {
+                    html += `<p class="text-zinc-500 text-center py-8">Henüz bir teklif kaydı bulunmuyor.</p>`;
+                } else {
+                    displayOffers.forEach(o => {
+                        const customer = DB.getUser(o.customerId);
+                        let statusBadge = o.status === 'beklemede' ? `<span class="bg-orange-500/20 text-orange-400 px-2 py-1 rounded text-xs">Değerlendirmede</span>` :
+                                          o.status === 'onaylandi' ? `<span class="bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded text-xs">Onaylandı</span>` : 
+                                          `<span class="bg-red-500/20 text-red-400 px-2 py-1 rounded text-xs">Reddedildi</span>`;
+                        
+                        html += `
+                            <div class="bg-zinc-900/50 border border-zinc-800 p-4 rounded-lg flex flex-col md:flex-row justify-between gap-4">
+                                <div class="flex-1">
+                                    <div class="flex items-center gap-3 mb-2"><h4 class="font-bold text-lg text-white">${o.title}</h4>${statusBadge}</div>
+                                    <p class="text-zinc-400 text-sm mb-2">${o.detail}</p>
+                                    <div class="text-xs text-zinc-500 flex gap-4">
+                                        <span><i class="fa-solid fa-building mr-1"></i> ${customer ? customer.name : '-'}</span>
+                                        <span><i class="fa-regular fa-calendar mr-1"></i> ${UI.formatDate(o.date)}</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end justify-center border-l border-zinc-800 pl-4">
+                                    <span class="text-zinc-500 text-xs">Bütçe / Tutar</span>
+                                    <span class="text-xl font-bold text-emerald-400">${o.budget} ₺</span>
+                                    ${['patron', 'yardimci'].includes(user.role) && o.status === 'beklemede' ? `
+                                        <div class="flex gap-2 mt-3">
+                                            <button onclick="Views.updateOffer('${o.id}', 'onaylandi')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded text-xs">Onayla</button>
+                                            <button onclick="Views.updateOffer('${o.id}', 'reddedildi')" class="bg-red-600 hover:bg-red-500 text-white px-3 py-1 rounded text-xs">Reddet</button>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                html += `</div></div>`;
+                container.innerHTML = html;
+            },
+
+            newOffer() {
+                const html = `
+                    <input type="text" id="off-title" placeholder="Teklif / Proje Başlığı" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white mb-3">
+                    <input type="number" id="off-budget" placeholder="Tahmini Bütçe (₺)" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white mb-3">
+                    <textarea id="off-detail" rows="4" placeholder="Teklif Detayları..." class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white"></textarea>
+                `;
+                UI.showModal('Yeni Teklif Gönder', html, `
+                    <button onclick="UI.hideModal()" class="px-4 py-2 bg-zinc-800 text-white rounded">İptal</button>
+                    <button onclick="Views.saveOffer()" class="px-4 py-2 bg-purple-600 text-white rounded">Teklifi İlet</button>
+                `);
+            },
+            saveOffer() {
+                const title = document.getElementById('off-title').value;
+                const budget = document.getElementById('off-budget').value;
+                const detail = document.getElementById('off-detail').value;
+
+                if(!title || !budget || !detail) return UI.toast('Eksik alan bıraktınız.', 'warning');
+
+                DB.data.offers.unshift({
+                    id: 'o' + Date.now(), customerId: Auth.currentUser.id,
+                    title, budget: parseFloat(budget), detail,
+                    date: new Date().toISOString(), status: 'beklemede'
+                });
+                DB.save();
+                Logger.log('TEKLİF_İLETİLDİ', `Yeni müşteri teklifi oluşturuldu.`);
+                UI.hideModal();
+                UI.toast('Teklifiniz yönetime iletildi.', 'success');
+                this.renderOffers(document.getElementById('content-area'));
+            },
+            updateOffer(id, status) {
+                DB.data.offers.find(o => o.id === id).status = status;
+                DB.save();
+                Logger.log('TEKLİF_SONUÇLANDI', `Bir teklif ${status} olarak işaretlendi.`);
+                this.renderOffers(document.getElementById('content-area'));
+            },
+
+            // --- PERSONEL LİSTESİ (Pasif Etme, Maaş Girişi ve Birim Değiştirme) ---
+            renderPersonnel(container) {
+                if (!['patron', 'yardimci'].includes(Auth.currentUser.role)) return;
+                document.getElementById('page-title').innerText = "Personel Yönetimi";
+
+                let html = `
+                    <div class="glass-panel p-6 rounded-xl border border-zinc-700">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold">Kayıtlı Kullanıcılar</h3>
+                            <button onclick="Views.newUser()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition shadow-lg"><i class="fa-solid fa-user-plus mr-1"></i> Yeni Personel Ekle</button>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+                            <thead><tr class="border-b border-zinc-700 text-zinc-400 text-xs uppercase">
+                                <th class="p-3">Personel (Ad Soyad) & Departman</th><th class="p-3">Giriş Bilgisi</th><th class="p-3">Maaş</th><th class="p-3">Durum</th><th class="p-3 text-right">İşlem</th>
+                            </tr></thead><tbody>
+                `;
+                DB.data.users.forEach(u => {
+                    const isSelfOrPatron = (u.id === Auth.currentUser.id || u.role === 'patron');
+                    const badge = u.isActive ? `<span class="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded text-xs">Aktif</span>` : `<span class="bg-red-500/20 text-red-400 px-2 py-0.5 rounded text-xs">Pasif (Bordro Dışı)</span>`;
+                    const trClass = u.isActive ? 'hover:bg-zinc-800/30' : 'opacity-50 grayscale bg-zinc-900/50';
+
+                    // --- BİRİM DEĞİŞTİRME LOGIC ---
+                    let deptHtml = `<div class="text-xs text-zinc-500">${UI.getDeptName(u.department)} - ${u.role}</div>`;
+                    
+                    if (['patron', 'yardimci'].includes(Auth.currentUser.role) && u.role !== 'patron') {
+                        const depts = [
+                            {val: 'siber', label: 'Siber'}, {val: 'yazilim', label: 'Yazılım'}, 
+                            {val: 'donanim', label: 'Donanım'}, {val: 'muhasebe', label: 'Muhasebe'},
+                            {val: 'yonetim', label: 'Yönetim'}, {val: 'musteri', label: 'Müşteri'}
+                        ];
+                        let options = depts.map(d => `<option value="${d.val}" ${u.department === d.val ? 'selected' : ''}>${d.label}</option>`).join('');
+                        
+                        deptHtml = `
+                            <div class="mt-1 flex items-center gap-2">
+                                <select onchange="Views.changeUserDept('${u.id}', this.value)" class="bg-zinc-800 border border-zinc-700 rounded text-xs text-zinc-300 p-1 outline-none focus:border-orange-500 transition cursor-pointer">
+                                    ${options}
+                                </select>
+                                <span class="text-xs text-zinc-500">- ${u.role.toUpperCase()}</span>
+                            </div>
+                        `;
+                    }
+
+                    html += `
+                        <tr class="border-b border-zinc-800/50 text-sm ${trClass} transition">
+                            <td class="p-3"><div class="font-medium">${u.name}</div>${deptHtml}</td>
+                            <td class="p-3 text-zinc-400 font-mono text-xs">K.Adı: ${u.username}<br>Şifre: Gizli</td>
+                            <td class="p-3 font-mono text-emerald-400 text-xs">${(u.salary||0).toLocaleString('tr-TR')} ₺</td>
+                            <td class="p-3">${badge}</td>
+                            <td class="p-3 text-right">
+                                ${!isSelfOrPatron ? `
+                                    <button onclick="Views.toggleUserStatus('${u.id}')" class="text-xs px-2 py-1 rounded border ${u.isActive ? 'border-red-500 text-red-500 hover:bg-red-500 hover:text-white' : 'border-emerald-500 text-emerald-500 hover:bg-emerald-500 hover:text-white'} transition">
+                                        ${u.isActive ? 'Pasif Et' : 'Aktif Et'}
+                                    </button>
+                                ` : '-'}
+                            </td>
+                        </tr>
+                    `;
+                });
+                html += `</tbody></table></div></div>`;
+                container.innerHTML = html;
+            },
+
+            changeUserDept(userId, newDept) {
+                const u = DB.getUser(userId);
+                u.department = newDept;
+                DB.save();
+                Logger.log('BİRİM_DEĞİŞTİ', `${u.name} adlı personelin birimi ${UI.getDeptName(newDept)} olarak değiştirildi.`);
+                UI.toast(`${u.name} birimi güncellendi.`, 'success');
+                this.renderPersonnel(document.getElementById('content-area'));
+            },
+
+            newUser() {
+                const html = `
+                    <div class="space-y-3">
+                        <input type="text" id="nu-name" placeholder="Ad Soyad (Gerçek İsim)" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white">
+                        <input type="text" id="nu-user" placeholder="Sistem Giriş Kullanıcı Adı (Örn: ahmet.y)" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white">
+                        <input type="text" id="nu-pass" value="1234" placeholder="Kullanıcı Şifresi (Varsayılan: 1234)" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white">
+                        <div class="grid grid-cols-2 gap-3">
+                            <select id="nu-dept" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white"><option value="siber">Siber</option><option value="yazilim">Yazılım</option><option value="donanim">Donanım</option><option value="muhasebe">Muhasebe</option></select>
+                            <select id="nu-role" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-white"><option value="personel">Personel</option><option value="amir">Birim Amiri</option></select>
+                        </div>
+                        <label class="block text-xs text-emerald-500 mt-2">Sisteme Yansıyacak Net Maaş (₺)</label>
+                        <input type="number" id="nu-salary" placeholder="Örn: 45000" class="w-full bg-zinc-900 border border-emerald-500/50 rounded p-2 text-white font-mono">
+                    </div>
+                `;
+                UI.showModal('Yeni Personel Ekle', html, `
+                    <button onclick="UI.hideModal()" class="px-4 py-2 bg-zinc-800 text-white rounded">İptal</button>
+                    <button onclick="Views.saveUser()" class="px-4 py-2 bg-blue-600 text-white rounded">Personeli Kaydet</button>
+                `);
+            },
+            saveUser() {
+                const name = document.getElementById('nu-name').value;
+                const username = document.getElementById('nu-user').value;
+                const salary = parseFloat(document.getElementById('nu-salary').value) || 0;
+                
+                if(!name || !username) return UI.toast('Ad ve kullanıcı adı zorunlu.', 'warning');
+                if(DB.data.users.find(u=>u.username === username)) return UI.toast('Bu kullanıcı adı alınmış.', 'error');
+
+                DB.data.users.push({
+                    id: 'u' + Date.now(), name, username, password: document.getElementById('nu-pass').value,
+                    department: document.getElementById('nu-dept').value, role: document.getElementById('nu-role').value,
+                    isActive: true, salary: salary
+                });
+                DB.save();
+                Logger.log('PERSONEL_EKLENDİ', `${name} sisteme dahil edildi.`);
+                UI.hideModal(); this.renderPersonnel(document.getElementById('content-area'));
+            },
+            toggleUserStatus(id) {
+                const u = DB.getUser(id);
+                u.isActive = !u.isActive;
+                DB.save();
+                Logger.log(u.isActive ? 'PERSONEL_AKTİF' : 'PERSONEL_PASİF', `${u.name} hesabı ${u.isActive ? 'aktif' : 'pasif'} yapıldı.`);
+                this.renderPersonnel(document.getElementById('content-area'));
+            },
+
+            // --- SİSTEM LOGLARI ---
+            renderSystemLogs(container) {
+                if (!['patron', 'yardimci'].includes(Auth.currentUser.role)) return;
+                document.getElementById('page-title').innerText = "Sistem İşlem Logları";
+                
+                let html = `
+                    <div class="glass-panel p-6 rounded-xl border border-zinc-700">
+                        <h3 class="text-lg font-bold mb-6 text-orange-500"><i class="fa-solid fa-server mr-2"></i> Canlı İşlem Kayıtları</h3>
+                        <div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+                            <thead><tr class="border-b border-zinc-700 text-zinc-400 text-xs uppercase">
+                                <th class="p-3">Tarih / Saat</th><th class="p-3">Kullanıcı</th><th class="p-3">Aksiyon</th><th class="p-3">Detay</th>
+                            </tr></thead><tbody>
+                `;
+                const logs = [...DB.data.logs].reverse().slice(0, 100);
+                logs.forEach(l => {
+                    let actColor = 'text-blue-400';
+                    if(l.action.includes('GİRİŞ')) actColor = 'text-emerald-400';
+                    if(l.action.includes('ÇIKIŞ')) actColor = 'text-red-400';
+                    if(l.action.includes('TAMAMLANDI') || l.action.includes('EKLENDİ') || l.action.includes('GÜNCELLENDİ') || l.action.includes('DEĞİŞTİ')) actColor = 'text-emerald-500 font-bold';
+                    if(l.action.includes('PASİF')) actColor = 'text-red-500 font-bold';
+
+                    html += `
+                        <tr class="border-b border-zinc-800/30 text-sm hover:bg-zinc-800/30">
+                            <td class="p-3 text-xs text-zinc-500 font-mono">${UI.formatDate(l.date, true)}</td>
+                            <td class="p-3 font-medium">${l.userName}</td>
+                            <td class="p-3 font-semibold ${actColor}">${l.action}</td>
+                            <td class="p-3 text-zinc-400 text-xs">${l.detail}</td>
+                        </tr>
+                    `;
+                });
+                if(logs.length === 0) html += `<tr><td colspan="4" class="text-center p-4 text-zinc-500">Kayıt yok.</td></tr>`;
+                html += `</tbody></table></div></div>`;
+                container.innerHTML = html;
+            }
+        };
+
+        // --- APP INIT ---
+        const App = {
+            init() {
+                DB.init();
+                if (Auth.check()) {
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('app-container').classList.remove('hidden');
+                    this.setupEnvironment();
+                }
+            },
+            setupEnvironment() {
+                const user = Auth.currentUser;
+                document.getElementById('current-user-name').innerText = user.name;
+                document.getElementById('current-user-role').innerText = `${UI.getDeptName(user.department)} - ${user.role.toUpperCase()}`;
+                const now = new Date();
+                document.getElementById('current-date').innerText = `${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`;
+                
+                this.buildSidebar(user);
+                Views.navigate('dashboard');
+            },
+            buildSidebar(user) {
+                const nav = document.getElementById('sidebar-nav');
+                let html = `<a href="#" id="nav-dashboard" onclick="Views.navigate('dashboard')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition"><i class="fa-solid fa-chart-pie w-5"></i> Dashboard</a>`;
+                
+                if (user.role !== 'musteri') {
+                    html += `<a href="#" id="nav-tasks" onclick="Views.navigate('tasks')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition"><i class="fa-solid fa-network-wired w-5"></i> Görev Yönetimi</a>`;
+                    html += `<a href="#" id="nav-requests" onclick="Views.navigate('requests')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition"><i class="fa-solid fa-code-pull-request w-5"></i> Talepler (İzin/Avans)</a>`;
+                }
+
+                if (['patron', 'yardimci'].includes(user.role) || user.department === 'muhasebe') {
+                    html += `<a href="#" id="nav-advances" onclick="Views.navigate('advances')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-emerald-500 hover:bg-zinc-800 transition"><i class="fa-solid fa-money-check-dollar w-5"></i> Finans Çıkışları</a>`;
+                    html += `<a href="#" id="nav-payroll" onclick="Views.navigate('payroll')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-emerald-500 hover:bg-zinc-800 transition"><i class="fa-solid fa-file-invoice-dollar w-5"></i> Şirket Bordrosu</a>`;
+                }
+
+                if (['patron', 'yardimci'].includes(user.role)) {
+                    html += `<div class="mt-4 mb-2 px-4 text-xs font-semibold text-zinc-500 uppercase">Yönetim Özel</div>`;
+                    html += `<a href="#" id="nav-systemlogs" onclick="Views.navigate('systemlogs')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-orange-400 hover:text-white hover:bg-zinc-800 transition"><i class="fa-solid fa-server w-5"></i> Sistem Logları</a>`;
+                    html += `<a href="#" id="nav-personnel" onclick="Views.navigate('personnel')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition"><i class="fa-solid fa-users-gear w-5"></i> Personel Listesi</a>`;
+                    html += `<a href="#" id="nav-offers" onclick="Views.navigate('offers')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-purple-400 hover:text-white hover:bg-zinc-800 transition"><i class="fa-solid fa-file-signature w-5"></i> Müşteri Teklifleri</a>`;
+                }
+
+                if (user.role === 'musteri') {
+                    html += `<a href="#" id="nav-offers" onclick="Views.navigate('offers')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-purple-400 hover:text-white hover:bg-zinc-800 transition"><i class="fa-solid fa-file-signature w-5"></i> Tekliflerim</a>`;
+                }
+
+                nav.innerHTML = html;
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => { App.init(); });
+    </script>
+</body>
+</html>
